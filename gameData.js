@@ -16,9 +16,15 @@ const gameData = {
         sphere: {
             text: 'As you touch the sphere, your vision blurs. You feel a disorienting pull, and the world around you dissolves into a vortex of light and color. You have activated the Chronos Sphere. Where will you go? (dino/past/future)',
             options: {
-                'dino': 'dino.intro',
-                'past': 'past.intro',
-                'future': 'future.intro'
+                'dino': () => { pendingDestination = 'dino.intro'; return 'core.vortex'; },
+                'past': () => { pendingDestination = 'past.intro'; return 'core.vortex'; },
+                'future': () => { pendingDestination = 'future.intro'; return 'core.vortex'; }
+            }
+        },
+        vortex: {
+            text: 'You are suspended in a swirling tunnel of chronons. The eras are passing by in a blur of light. You must stabilize your temporal signature to land safely.',
+            options: {
+                'sync': () => pendingDestination
             }
         },
         end: {
@@ -52,10 +58,28 @@ const gameData = {
             }
         },
         final_choice: {
-            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand the antagonist\'s motivations. They are not a monster, but a desperate parent trying to save their child. You have a choice: use the cores to stabilize the timeline and escape, or use them to help the antagonist save their daughter, risking a paradox of unknown proportions.',
+            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. Dr. Thorne stands before you, his face etched with grief and determination. You now understand his motivations. He is not a monster, but a desperate parent trying to save his daughter, Elara. You have a choice: use the cores to stabilize the timeline and escape, or use them to help him save Elara, risking a paradox of unknown proportions. Perhaps there is another way...',
             options: {
                 'escape': 'core.true_ending',
-                'help the antagonist': 'core.sacrifice_ending'
+                'help the antagonist': 'core.sacrifice_ending',
+                'appeal to Thorne': () => {
+                    if (inventory.includes("Elara's Locket")) {
+                        return 'core.reconciliation_ending';
+                    }
+                    return 'core.reconciliation_fail';
+                }
+            }
+        },
+        reconciliation_fail: {
+            text: 'You try to reason with Dr. Thorne, but he is too far gone in his grief. "You don\'t understand!" he screams. "You have nothing to show me that can change my mind!" He prepares to activate the Sphere his way.',
+            options: {
+                'back': 'core.final_choice'
+            }
+        },
+        reconciliation_ending: {
+            text: 'You step forward and hold out the silver locket. "Dr. Thorne," you say softly. "I found this. Elara is still part of you, but she wouldn\'t want the world to break for her." Thorne stops, his hands trembling as he takes the locket. Tears stream down his face as he looks at the holographic photo. "Elara..." he whispers. He looks at you, the madness fading from his eyes. "You\'re right. I was so blinded by my loss. Together, we can use the cores to stabilize the timeline AND create a small, stable loop where Elara is safe. It won\'t break reality, but it will save her." With his expert help, you synchronize the Temporal Cores. The Chronos Sphere glows with a calm, steady light. The timeline settles into a new, harmonious pattern. Dr. Thorne is reunited with Elara in a stable side-timeline, and you are free to return home, knowing you\'ve saved more than just yourself. You have become the true Guardian of Time.',
+            options: {
+                'play again': 'core.start'
             }
         },
         sacrifice_ending: {
@@ -127,6 +151,12 @@ const gameData = {
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                noiseLevel++;
+                if (noiseLevel > 3) {
+                    navigateToState('dino.tall_grass_fail');
+                }
             }
         },
         find_toy: {
@@ -407,8 +437,14 @@ const gameData = {
                 'blacksmith': 'past.blacksmith',
                 'alchemist': 'past.alchemist_shop',
                 'tavern': 'past.tavern',
-                'visit monastery': 'past.monastery',
+                'visit monastery': () => rumorsCollected.length >= 2 ? 'past.monastery' : 'past.monastery_locked',
                 'return to sphere': 'core.sphere'
+            }
+        },
+        monastery_locked: {
+            text: 'You look towards the hill where the monastery sits, but you don\'t have enough information to justify the climb. You need to gather more rumors from the locals first.',
+            options: {
+                'back': 'past.intro'
             }
         },
         monastery: {
@@ -678,6 +714,12 @@ const gameData = {
             text: 'The singer plays a beautiful, haunting melody. The song tells the story of a knight who fell in love with a mysterious woman who could travel through time. The woman eventually left him, and the knight was heartbroken. The singer tells you that the knight is one of the men gambling in the corner.',
             options: {
                 'leave': 'past.tavern'
+            },
+            onEnter: () => {
+                if (!rumorsCollected.includes('singer')) {
+                    rumorsCollected.push('singer');
+                    journal.push('The singer\'s song spoke of a "woman who could travel through time".');
+                }
             }
         },
         knights_dialogue: {
@@ -744,6 +786,10 @@ const gameData = {
                     onEnter: () => {
                         if (!memory.includes('innkeeper_clue')) {
                             memory.push('innkeeper_clue');
+                        }
+                        if (!rumorsCollected.includes('innkeeper')) {
+                            rumorsCollected.push('innkeeper');
+                            journal.push('The innkeeper confirms a "hooded figure" was interested in strange metal.');
                         }
                     },
                     nextState: 'past.tavern'
@@ -1032,7 +1078,7 @@ const gameData = {
         leave: {
             text: 'You leave the market and return to the gleaming city. The Chronos Sphere awaits your command. You notice a large, monolithic tower in the distance - the headquarters of the city\'s sentient AI.',
             options: {
-                'past': 'past.intro',
+                'past': () => { pendingDestination = 'past.intro'; return 'core.vortex'; },
                 'return to sphere': 'core.sphere',
                 'approach tower': 'future.ai_tower',
                 'visit tech lab': 'future.tech_lab',
@@ -1064,7 +1110,7 @@ const gameData = {
             text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
             options: {
                 '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
+                '8': 'future.hacking_gate_1',
                 '9': 'future.hacking_fail_node'
             }
         },
@@ -1083,13 +1129,28 @@ const gameData = {
                 'back': 'future.ai_tower'
             }
         },
-        hacking_puzzle: {
-            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the correct three-symbol sequence. The terminal provides a clue: "The first is the largest prime under 10, the second is the square of the first prime, and the third is a triangle number whose digits sum to 3." A keypad shows symbols for numbers 1 through 9.',
+        hacking_gate_1: {
+            text: 'Hacking Gate 1: Sequence Analysis. Clue: "01, 011, 0111, ... What comes next?"',
             options: {
-                '345': 'future.hacking_failure',
-                '246': 'future.hacking_failure',
-                '793': 'future.hacking_success_puzzle',
-                '541': 'future.hacking_failure'
+                '01111': 'future.hacking_gate_2',
+                '0111': 'future.hacking_failure',
+                '1111': 'future.hacking_failure'
+            }
+        },
+        hacking_gate_2: {
+            text: 'Hacking Gate 2: Boolean Logic. Clue: "IF (A AND B) THEN C. If A is TRUE and C is FALSE, what is B?"',
+            options: {
+                'true': 'future.hacking_failure',
+                'false': 'future.hacking_gate_3',
+                'unknown': 'future.hacking_failure'
+            }
+        },
+        hacking_gate_3: {
+            text: 'Hacking Gate 3: Core Override. Clue: "Enter the square root of 64."',
+            options: {
+                '4': 'future.hacking_failure',
+                '8': 'future.hacking_success_puzzle',
+                '16': 'future.hacking_failure'
             }
         },
         hacking_success_puzzle: {

@@ -57,6 +57,13 @@ body {
     min-height: 50px;
 }
 
+#stats-extra {
+    font-size: 1.1em;
+    margin-bottom: 15px;
+    color: #ff00ff;
+    font-weight: bold;
+}
+
 #input-container {
     display: flex;
     justify-content: center;
