@@ -14,6 +14,9 @@ let memory = [];
 let journal = [];
 let lastResponse = null;
 let currentDialogue = null;
+let noiseLevel = 0;
+let rumorsCollected = [];
+let pendingDestination = null;
 
 function navigateToState(statePath) {
     const [period, state] = statePath.split('.');
@@ -24,6 +27,9 @@ function navigateToState(statePath) {
         // Apply theme based on period
         const gameContainer = document.getElementById('game-container');
         gameContainer.classList.remove('dino-theme', 'past-theme', 'future-theme');
+        if (statePath === 'dino.tall_grass') {
+            noiseLevel = 0;
+        }
         if (period === 'dino') gameContainer.classList.add('dino-theme');
         else if (period === 'past') gameContainer.classList.add('past-theme');
         else if (period === 'future') gameContainer.classList.add('future-theme');
@@ -226,12 +232,19 @@ function handleDialoguePuzzle(input) {
         }
 
         if (choice) {
+            if (typeof choice === 'function') {
+                choice = choice();
+            }
+
             if (typeof choice === 'string') {
                 // It's a redirect to another dialogue node or state
                 if (choice.includes('.')) {
                     navigateToState(choice);
                 } else if (getCurrentState().dialogue[choice]) {
                     currentDialogue = getCurrentState().dialogue[choice];
+                    if (currentDialogue.onEnter) {
+                        currentDialogue.onEnter();
+                    }
                 }
                 return true;
             }
@@ -246,10 +259,12 @@ function handleDialoguePuzzle(input) {
             }
 
             if (choice.nextState) {
-                if (choice.nextState.includes('.')) {
-                    navigateToState(choice.nextState);
-                } else if (getCurrentState().dialogue[choice.nextState]) {
-                    currentDialogue = getCurrentState().dialogue[choice.nextState];
+                let next = choice.nextState;
+                if (typeof next === 'function') next = next();
+                if (next.includes('.')) {
+                    navigateToState(next);
+                } else if (getCurrentState().dialogue[next]) {
+                    currentDialogue = getCurrentState().dialogue[next];
                 }
             } else if (choice.options) {
                 currentDialogue = choice;
@@ -298,6 +313,17 @@ function processInput() {
 
 function updateStory() {
     story.innerHTML = '';
+
+    const statsExtra = document.getElementById('stats-extra');
+    if (gameState.startsWith('dino.tall_grass')) {
+        statsExtra.textContent = `Noise Level: ${noiseLevel}/3`;
+        statsExtra.style.color = noiseLevel > 2 ? '#ff4d4d' : '#4dff4d';
+    } else if (gameState === 'core.vortex') {
+        statsExtra.textContent = 'Temporal Sync: REQUIRED';
+        statsExtra.style.color = '#00ffff';
+    } else {
+        statsExtra.textContent = '';
+    }
 
     if (lastResponse) {
         const p = document.createElement('p');
