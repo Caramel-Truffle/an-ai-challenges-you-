@@ -10,10 +10,13 @@ let gameState = 'core.start';
 let inventory = [];
 let paradoxScore = 0;
 let suspicion = 0;
+let noiseLevel = 0;
+let rumorsCollected = [];
 let memory = [];
 let journal = [];
 let lastResponse = null;
 let currentDialogue = null;
+let lastAction = null;
 
 function navigateToState(statePath) {
     const [period, state] = statePath.split('.');
@@ -42,7 +45,12 @@ function navigateToState(statePath) {
             suspicion = Math.min(100, suspicion + 2);
         }
 
+        if (statePath === 'dino.tall_grass') {
+            noiseLevel = 0;
+        }
+
         updateStory();
+        triggerParadoxEvent();
     } else {
         console.error(`State not found: ${statePath}`);
     }
@@ -74,6 +82,27 @@ function updateParadoxScore() {
 function updateSuspicion() {
     suspicionDisplay.textContent = `Suspicion: ${suspicion}%`;
     checkGameOver();
+}
+
+const paradoxEvents = [
+    "The air around you ripples like water.",
+    "You hear your own voice whisper from behind you, but no one is there.",
+    "For a split second, the ground beneath your feet feels like liquid.",
+    "A distant clock tower chimes thirteen times.",
+    "The colors of the world momentarily invert.",
+    "You see a ghostly image of yourself walking in the opposite direction."
+];
+
+function triggerParadoxEvent() {
+    if (paradoxScore > 20 && Math.random() < 0.15) {
+        const event = paradoxEvents[Math.floor(Math.random() * paradoxEvents.length)];
+        const eventPara = document.createElement('p');
+        eventPara.className = 'paradox-event';
+        eventPara.style.color = '#ff00ff';
+        eventPara.style.fontStyle = 'italic';
+        eventPara.textContent = `[PARADOX] ${event}`;
+        story.prepend(eventPara);
+    }
 }
 
 function checkGameOver() {
@@ -174,6 +203,36 @@ function handleCommand(input) {
     return false;
 }
 
+function handleCrafting(input) {
+    if (input.startsWith('craft ')) {
+        const itemToCraft = input.replace('craft ', '').trim();
+        const recipe = craftingRecipes[itemToCraft];
+
+        if (recipe) {
+            const hasIngredients = recipe.ingredients.every(ingredient =>
+                inventory.includes(ingredient)
+            );
+
+            if (hasIngredients) {
+                recipe.ingredients.forEach(ingredient => {
+                    const index = inventory.indexOf(ingredient);
+                    inventory.splice(index, 1);
+                });
+                inventory.push(itemToCraft);
+                lastResponse = `Successfully crafted ${itemToCraft}!`;
+                return true;
+            } else {
+                lastResponse = `You don't have the ingredients to craft ${itemToCraft}. You need: ${recipe.ingredients.join(', ')}.`;
+                return true;
+            }
+        } else {
+            lastResponse = `I don't know how to craft ${itemToCraft}.`;
+            return true;
+        }
+    }
+    return false;
+}
+
 function handleOption(input) {
     const currentState = getCurrentState();
     if (!currentState) return false;
@@ -198,6 +257,22 @@ function handleOption(input) {
                 }
                 navigateToState(nextState);
             }
+            return true;
+        }
+    }
+    return false;
+}
+
+function handlePuzzleInput(input) {
+    const currentState = getCurrentState();
+    if (currentState && currentState.puzzle) {
+        if (input === currentState.puzzle.solution.toLowerCase()) {
+            lastResponse = currentState.puzzle.successResponse || "Correct!";
+            navigateToState(currentState.puzzle.nextState);
+            return true;
+        } else {
+            lastResponse = currentState.puzzle.failResponse || "Incorrect. Try again.";
+            updateStory();
             return true;
         }
     }
@@ -232,6 +307,9 @@ function handleDialoguePuzzle(input) {
                     navigateToState(choice);
                 } else if (getCurrentState().dialogue[choice]) {
                     currentDialogue = getCurrentState().dialogue[choice];
+                    if (currentDialogue.onEnter) {
+                        currentDialogue.onEnter();
+                    }
                 }
                 return true;
             }
@@ -280,13 +358,32 @@ function processInput() {
         existingError.remove();
     }
 
+    lastAction = input;
+
     let handled = handleCommand(input);
     if (!handled) handled = handleDialoguePuzzle(input);
+    if (!handled) handled = handleCrafting(input);
+    if (!handled) handled = handlePuzzleInput(input);
     if (!handled) handled = handleOption(input);
 
     if (!handled) {
         handleInvalidInput();
     } else {
+        const chronicleLog = document.getElementById('chronicle-log');
+        const entry = document.createElement('div');
+        entry.className = 'chronicle-entry';
+        const cmdSpan = document.createElement('span');
+        cmdSpan.className = 'chronicle-command';
+        cmdSpan.textContent = `> ${lastAction}`;
+        entry.appendChild(cmdSpan);
+
+        if (lastResponse) {
+            const respP = document.createElement('div');
+            respP.textContent = lastResponse;
+            entry.appendChild(respP);
+        }
+        chronicleLog.prepend(entry);
+
         userInput.value = '';
         updateParadoxScore();
         updateSuspicion();
@@ -294,6 +391,7 @@ function processInput() {
         updateJournal();
         updateStory();
     }
+    lastAction = null;
 }
 
 function updateStory() {

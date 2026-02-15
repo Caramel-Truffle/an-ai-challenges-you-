@@ -57,6 +57,28 @@ body {
     min-height: 50px;
 }
 
+#chronicle-log {
+    font-size: 0.9em;
+    max-height: 100px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #444;
+    text-align: left;
+    color: #888;
+}
+
+.chronicle-entry {
+    margin-bottom: 5px;
+    border-bottom: 1px solid #222;
+}
+
+.chronicle-command {
+    color: #00ffff;
+    font-weight: bold;
+}
+
 #input-container {
     display: flex;
     justify-content: center;
@@ -99,30 +121,36 @@ body {
 }
 
 .dino-theme {
-    border-color: #4dff4d !important;
-    box-shadow: 0 0 20px #4dff4d !important;
+    border-color: #2e8b57 !important;
+    box-shadow: 0 0 30px #2e8b57 !important;
+    background-color: #0a1a0a;
 }
 
 .dino-theme #title {
     color: #4dff4d;
+    text-shadow: 2px 2px #004d00;
 }
 
 .past-theme {
-    border-color: #ffd700 !important;
-    box-shadow: 0 0 20px #ffd700 !important;
+    border-color: #8b4513 !important;
+    box-shadow: 0 0 30px #ffd700 !important;
+    background-color: #1a0f00;
 }
 
 .past-theme #title {
     color: #ffd700;
+    text-shadow: 2px 2px #4b2e00;
 }
 
 .future-theme {
-    border-color: #00ffff !important;
-    box-shadow: 0 0 20px #00ffff !important;
+    border-color: #1e90ff !important;
+    box-shadow: 0 0 30px #00ffff !important;
+    background-color: #00001a;
 }
 
 .future-theme #title {
     color: #00ffff;
+    text-shadow: 2px 2px #00008b;
 }
 
 @keyframes shake {

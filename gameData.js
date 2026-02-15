@@ -1,3 +1,10 @@
+const craftingRecipes = {
+    'temporal stabilizer': {
+        ingredients: ['Ancient CPU', 'Stabilizing Agent', 'Prehistoric Sap'],
+        successResponse: "You carefully assemble the components. The Temporal Stabilizer hums with a steady, rhythmic pulse, ready to anchor the timeline."
+    }
+};
+
 const gameData = {
     core: {
         start: {
@@ -107,6 +114,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
+                noiseLevel = 0;
                 if (!journal.includes('Lost in the tall grass. Something is stalking me.')) {
                     journal.push('Lost in the tall grass. Something is stalking me.');
                 }
@@ -127,6 +135,12 @@ const gameData = {
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                noiseLevel++;
+                if (noiseLevel > 3) {
+                    navigateToState('dino.tall_grass_fail');
+                }
             }
         },
         find_toy: {
@@ -158,10 +172,13 @@ const gameData = {
         },
         ancient_ruins: {
             text: 'You discover a set of ancient ruins, impossibly old. A stone altar stands in the center, covered in a language you instinctively understand. It reads: "I speak without a mouth and hear without ears. I have no body, but I come alive with wind. What am I?"',
+            puzzle: {
+                solution: 'an echo',
+                nextState: 'dino.ruins_puzzle_success',
+                successResponse: 'The altar glows as you speak the answer.',
+                failResponse: 'The altar remains silent. The wind whistles through the ruins.'
+            },
             options: {
-                'an echo': 'dino.ruins_puzzle_success',
-                'a ghost': 'dino.ruins_puzzle_fail',
-                'music': 'dino.ruins_puzzle_fail',
                 'leave': 'dino.intro'
             },
             onEnter: () => {
@@ -407,8 +424,19 @@ const gameData = {
                 'blacksmith': 'past.blacksmith',
                 'alchemist': 'past.alchemist_shop',
                 'tavern': 'past.tavern',
-                'visit monastery': 'past.monastery',
+                'visit monastery': () => {
+                    if (rumorsCollected.includes('singer') && rumorsCollected.includes('innkeeper')) {
+                        return 'past.monastery';
+                    }
+                    return 'past.monastery_locked';
+                },
                 'return to sphere': 'core.sphere'
+            }
+        },
+        monastery_locked: {
+            text: 'You try to head towards the monastery, but the path is blocked by a group of pilgrims. You realize you don\'t actually know how to get past the guards at the monastery gate without some inside information. Perhaps the locals in the tavern know something.',
+            options: {
+                'back': 'past.intro'
             }
         },
         monastery: {
@@ -439,8 +467,9 @@ const gameData = {
             }
         },
         hidden_chamber: {
-            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne".',
+            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne". You see a leather-bound journal on the desk.',
             options: {
+                'read journal': 'past.thorne_journal',
                 'leave': 'past.monastery'
             },
             onEnter: () => {
@@ -451,10 +480,13 @@ const gameData = {
         },
         library: {
             text: 'The monk leads you to a vast library, filled with ancient scrolls and leather-bound books. In the center of the room is a locked chest with a riddle inscribed on it: "I have a spine, but no bones. I have pages, but no age. I can be a friend or a foe. What am I?"',
+            puzzle: {
+                solution: 'a book',
+                nextState: 'past.library_puzzle_success',
+                successResponse: 'The chest clicks open.',
+                failResponse: 'The lock doesn\'t budge.'
+            },
             options: {
-                'a book': 'past.library_puzzle_success',
-                'a scroll': 'past.library_puzzle_fail',
-                'a map': 'past.library_puzzle_fail',
                 'read antagonist journal': 'past.antagonist_journal_1',
                 'examine ancient manuscript': 'past.ancient_manuscript',
                 'leave': 'past.monastery'
@@ -487,6 +519,17 @@ const gameData = {
                 }
             }
         },
+        thorne_journal: {
+            text: 'The journal details Dr. Thorne\'s research into the Chronos Sphere. "The accident was my fault," one entry reads. "Elara was just a child. She shouldn\'t have been in the lab. Now she\'s trapped between moments, and I\'m the only one who can pull her out. The Board wants to shut us down, call it a failure. They don\'t understand that time isn\'t a line, it\'s a sea. And I will dive into the deepest depths to bring her back." There\'s a sketch of a silver locket - the same one you found.',
+            options: {
+                'back': 'past.hidden_chamber'
+            },
+            onEnter: () => {
+                if (!journal.includes("Dr. Thorne is trying to save his daughter, Elara, who was lost in a temporal accident.")) {
+                    journal.push("Dr. Thorne is trying to save his daughter, Elara, who was lost in a temporal accident.");
+                }
+            }
+        },
         library_puzzle_fail: {
             text: 'The chest remains locked. The answer is incorrect.',
             options: {
@@ -506,8 +549,13 @@ const gameData = {
         },
         monastery_artifacts: {
             text: 'The monk leads you to a room filled with ancient relics. He points to a faintly glowing crystal on a pedestal. "This is the Pulsating Crystal," he says. "It is said to resonate with the echoes of time. To prove your worthiness to possess it, you must answer a riddle: What has an eye, but cannot see?"',
+            puzzle: {
+                solution: 'a needle',
+                nextState: 'past.monastery_puzzle_success',
+                successResponse: 'The monk nods approvingly.',
+                failResponse: '"Not quite," the monk says gently.'
+            },
             options: {
-                'a needle': 'past.monastery_puzzle_success',
                 'leave': 'past.intro'
             }
         },
@@ -593,8 +641,13 @@ const gameData = {
         },
         alchemist_riddle: {
             text: 'The alchemist smiles. "A seeker of knowledge, are you? Very well. I have a riddle for you. I have cities, but no houses. I have mountains, but no trees. I have water, but no fish. What am I?"',
+            puzzle: {
+                solution: 'a map',
+                nextState: 'past.alchemist_riddle_success',
+                successResponse: '"Precisely!"',
+                failResponse: '"A good guess, but no."'
+            },
             options: {
-                'a map': 'past.alchemist_riddle_success',
                 'leave': 'past.intro'
             }
         },
@@ -675,9 +728,15 @@ const gameData = {
             }
         },
         singer_song: {
-            text: 'The singer plays a beautiful, haunting melody. The song tells the story of a knight who fell in love with a mysterious woman who could travel through time. The woman eventually left him, and the knight was heartbroken. The singer tells you that the knight is one of the men gambling in the corner.',
+            text: 'The singer plays a beautiful, haunting melody. The song tells the story of a knight who fell in love with a mysterious woman who could travel through time. The woman eventually left him, and the knight was heartbroken. The singer tells you that the knight is one of the men gambling in the corner. She whispers: "The monastery monks only trust those who know the song of the silver bird."',
             options: {
                 'leave': 'past.tavern'
+            },
+            onEnter: () => {
+                if (!rumorsCollected.includes('singer')) {
+                    rumorsCollected.push('singer');
+                    journal.push('Collected rumor from the singer: The monks trust those who know the "song of the silver bird".');
+                }
             }
         },
         knights_dialogue: {
@@ -744,6 +803,10 @@ const gameData = {
                     onEnter: () => {
                         if (!memory.includes('innkeeper_clue')) {
                             memory.push('innkeeper_clue');
+                        }
+                        if (!rumorsCollected.includes('innkeeper')) {
+                            rumorsCollected.push('innkeeper');
+                            journal.push('Collected rumor from the innkeeper: The hooded figure was seen at the blacksmith.');
                         }
                     },
                     nextState: 'past.tavern'
