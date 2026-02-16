@@ -4,7 +4,23 @@ const gameData = {
             text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
             options: {
                 'touch sphere': 'core.sphere',
-                'look around': 'core.room'
+                'look around': 'core.room',
+                'inspect pedestal': 'core.initialization'
+            }
+        },
+        initialization: {
+            text: 'The pedestal is covered in fine engravings and a small interface. It seems the Chronos Sphere needs to be "calibrated" before it can be used safely. You also notice a log entry about "Temporal Synthesis": "Combining disparate elements like crystals and dust can stabilize the rift. Use the \'craft\' command when you have the components."',
+            options: {
+                'calibrate chronos': () => {
+                    calibrated = true;
+                    return 'core.start';
+                },
+                'back': 'core.start'
+            },
+            onEnter: () => {
+                if (calibrated) {
+                    lastResponse = "The Sphere is already calibrated.";
+                }
             }
         },
         room: {
@@ -16,9 +32,15 @@ const gameData = {
         sphere: {
             text: 'As you touch the sphere, your vision blurs. You feel a disorienting pull, and the world around you dissolves into a vortex of light and color. You have activated the Chronos Sphere. Where will you go? (dino/past/future)',
             options: {
-                'dino': 'dino.intro',
-                'past': 'past.intro',
-                'future': 'future.intro'
+                'dino': () => calibrated ? 'dino.intro' : 'core.calibration_fail',
+                'past': () => calibrated ? 'past.intro' : 'core.calibration_fail',
+                'future': () => calibrated ? 'future.intro' : 'core.calibration_fail'
+            }
+        },
+        calibration_fail: {
+            text: 'The Sphere pulses with a discordant energy. "Calibration required," a robotic voice states. You are pushed back.',
+            options: {
+                'back': 'core.start'
             }
         },
         end: {
@@ -65,21 +87,47 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus. You see a massive temporal tear nearby.',
             options: {
-                'move forward': 'core.rift_2'
+                'use prehistoric sap': () => {
+                    if (hasItem('Prehistoric Sap')) {
+                        removeItem('Prehistoric Sap');
+                        return 'core.rift_2';
+                    }
+                    return 'core.rift_fail';
+                },
+                'move forward': 'core.rift_fail'
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike. The air itself is shimmering and unstable.',
             options: {
-                'move forward': 'core.rift_3'
+                'use temporal dust': () => {
+                    if (hasItem('temporal dust')) {
+                        removeItem('temporal dust');
+                        return 'core.rift_3';
+                    }
+                    return 'core.rift_fail';
+                },
+                'move forward': 'core.rift_fail'
             }
         },
         rift_3: {
-            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
+            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm. Reality is literally tearing apart here.',
             options: {
-                'reach the sphere': 'core.final_choice'
+                'use temporal stabilizer': () => {
+                    if (hasItem('temporal stabilizer')) {
+                        return 'core.final_choice';
+                    }
+                    return 'core.rift_fail';
+                },
+                'reach the sphere': 'core.rift_fail'
+            }
+        },
+        rift_fail: {
+            text: 'Without the proper tools to stabilize the temporal rift, you are overwhelmed by the conflicting eras. Reality collapses around you.',
+            options: {
+                'start over': 'core.start'
             }
         }
     },
@@ -101,9 +149,9 @@ const gameData = {
         tall_grass: {
             text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be careful. Do you move "forward", "left", or "right"? Or perhaps you should "listen" first?',
             options: {
-                'forward': 'dino.tall_grass_move',
-                'left': 'dino.tall_grass_move',
-                'right': 'dino.tall_grass_move',
+                'forward': () => { noiseLevel++; return noiseLevel > 3 ? 'dino.tall_grass_fail' : 'dino.tall_grass_move'; },
+                'left': () => { noiseLevel++; return noiseLevel > 3 ? 'dino.tall_grass_fail' : 'dino.tall_grass_move'; },
+                'right': () => { noiseLevel++; return noiseLevel > 3 ? 'dino.tall_grass_fail' : 'dino.tall_grass_move'; },
                 'leave': 'dino.intro'
             },
             onEnter: () => {
@@ -116,14 +164,14 @@ const gameData = {
             text: 'The rustling is much louder now. A low growl vibrates through the ground. You are very close to a predator. Which way now?',
             options: {
                 'forward': 'dino.tall_grass_fail',
-                'left': 'dino.tall_grass_move',
-                'right': 'dino.tall_grass_move'
+                'left': () => { noiseLevel++; return 'dino.tall_grass_move'; },
+                'right': () => { noiseLevel++; return 'dino.tall_grass_move'; }
             }
         },
         tall_grass_move: {
             text: 'You move through the grass. The rustling continues.',
             options: {
-                'forward': 'dino.tall_grass_move',
+                'forward': () => { noiseLevel++; return noiseLevel > 3 ? 'dino.tall_grass_fail' : 'dino.tall_grass_move'; },
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
@@ -142,7 +190,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes("Elara's Locket")) {
+                if (!hasItem("Elara's Locket")) {
                     inventory.push("Elara's Locket");
                 }
                 if (!journal.includes('Found a silver locket with the name "Elara" in the prehistoric era.')) {
@@ -176,7 +224,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('Temporal Core (Dino)')) {
+                if (!hasItem('Temporal Core (Dino)')) {
                     inventory.push('Temporal Core (Dino)');
                 }
             }
@@ -238,7 +286,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('Ancient CPU')) {
+                if (!hasItem('Ancient CPU')) {
                     inventory.push('Ancient CPU');
                 }
             }
@@ -280,7 +328,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('dino-lure')) {
+                if (!hasItem('dino-lure')) {
                     inventory.push('dino-lure');
                 }
             }
@@ -292,11 +340,23 @@ const gameData = {
             }
         },
         cliff_face: {
-            text: 'You approach the cliff face. A massive Tyrannosaurus Rex blocks your path. It seems to be guarding something in a cave behind it. It hasn\'t seen you yet.',
+            text: 'You approach the cliff face. A massive Tyrannosaurus Rex blocks your path. It seems to be guarding something in a cave behind it. It hasn\'t seen you yet. You also see a rare "Chronos-Fern" growing near the T-Rex.',
             options: {
                 'use dino-lure': 'dino.trex_distracted',
                 'sneak past': 'dino.trex_fail',
+                'collect chronos-fern': 'dino.collect_fern',
                 'leave': 'dino.intro'
+            }
+        },
+        collect_fern: {
+            text: 'You carefully pluck the shimmering Chronos-Fern. Its leaves pulse with a faint light. This might be valuable to someone who appreciates rare plants.',
+            options: {
+                'back': 'dino.cliff_face'
+            },
+            onEnter: () => {
+                if (!hasItem('Chronos-Fern')) {
+                    inventory.push('Chronos-Fern');
+                }
             }
         },
         trex_distracted: {
@@ -306,7 +366,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                inventory = inventory.filter(item => item !== 'dino-lure');
+                removeItem('dino-lure');
             }
         },
         trex_fail: {
@@ -321,7 +381,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('sphere piece')) {
+                if (!hasItem('sphere piece')) {
                     inventory.push('sphere piece');
                 }
                 paradoxScore += 40;
@@ -342,7 +402,7 @@ const gameData = {
                 'leave': 'dino.swamp'
             },
             onEnter: () => {
-                if (!inventory.includes('Prehistoric Sap')) {
+                if (!hasItem('Prehistoric Sap')) {
                     inventory.push('Prehistoric Sap');
                 }
             }
@@ -360,7 +420,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('Pulsating Crystal')) {
+                if (!hasItem('Pulsating Crystal')) {
                     inventory.push('Pulsating Crystal');
                 }
             }
@@ -385,7 +445,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                inventory = inventory.filter(item => item !== 'explosive');
+                removeItem('explosive');
             }
         },
         chip_acquired: {
@@ -394,7 +454,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('alien data chip')) {
+                if (!hasItem('alien data chip')) {
                     inventory.push('alien data chip');
                 }
             }
@@ -407,8 +467,14 @@ const gameData = {
                 'blacksmith': 'past.blacksmith',
                 'alchemist': 'past.alchemist_shop',
                 'tavern': 'past.tavern',
-                'visit monastery': 'past.monastery',
+                'visit monastery': () => rumorsCollected.length >= 2 ? 'past.monastery' : 'past.monastery_locked',
                 'return to sphere': 'core.sphere'
+            }
+        },
+        monastery_locked: {
+            text: 'The gate to the monastery is locked. An elderly monk greets you through a small window. "We only admit those who are well-informed about the local happenings," he says. "Return when you have more to share."',
+            options: {
+                'back': 'past.intro'
             }
         },
         monastery: {
@@ -424,7 +490,7 @@ const gameData = {
             text: 'The door is made of solid granite, with no visible keyhole or handle. It seems completely immovable.',
             options: {
                 'use sonic resonator': () => {
-                    if (inventory.includes('Sonic Resonator')) {
+                    if (hasItem('Sonic Resonator')) {
                         return 'past.hidden_chamber';
                     }
                     return 'past.stone_door_fail';
@@ -482,7 +548,7 @@ const gameData = {
                 'leave': 'past.monastery'
             },
             onEnter: () => {
-                if (!inventory.includes('Temporal Core (Past)')) {
+                if (!hasItem('Temporal Core (Past)')) {
                     inventory.push('Temporal Core (Past)');
                 }
             }
@@ -517,7 +583,7 @@ const gameData = {
                 'leave': 'past.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('Pulsating Crystal')) {
+                if (!hasItem('Pulsating Crystal')) {
                     inventory.push('Pulsating Crystal');
                 }
             }
@@ -528,6 +594,14 @@ const gameData = {
                 'ask about sphere': 'past.alchemist_sphere',
                 'ask for a challenge': 'past.alchemist_riddle',
                 'ask about synthesis': 'past.alchemist_synthesis',
+                'give chronos-fern': () => {
+                    if (hasItem('Chronos-Fern')) {
+                        removeItem('Chronos-Fern');
+                        reputation += 20;
+                        return 'past.alchemist_fern_success';
+                    }
+                    return 'past.alchemist_no_fern';
+                },
                 'say "Aurum"': () => {
                     if (memory.includes('alchemist_password')) {
                         return 'past.alchemist_secret';
@@ -535,6 +609,18 @@ const gameData = {
                     return 'past.alchemist_confused';
                 },
                 'leave': 'past.intro'
+            }
+        },
+        alchemist_fern_success: {
+            text: 'The alchemist\'s eyes light up. "A Chronos-Fern! I haven\'t seen one of these in decades. Thank you, traveler. Your reputation among the learned has grown."',
+            options: {
+                'back': 'past.alchemist_shop'
+            }
+        },
+        alchemist_no_fern: {
+            text: '"A fern? I don\'t see any fern, traveler."',
+            options: {
+                'back': 'past.alchemist_shop'
             }
         },
         alchemist_confused: {
@@ -556,7 +642,7 @@ const gameData = {
                 'leave': 'past.alchemist_shop'
             },
             onEnter: () => {
-                if (!inventory.includes('Temporal Catalyst')) {
+                if (!hasItem('Temporal Catalyst')) {
                     inventory.push('Temporal Catalyst');
                 }
             }
@@ -574,10 +660,10 @@ const gameData = {
                 'leave': 'past.alchemist_shop'
             },
             onEnter: () => {
-                if (inventory.includes('Pulsating Crystal') && inventory.includes('temporal dust')) {
-                    inventory = inventory.filter(item => item !== 'Pulsating Crystal');
-                    inventory = inventory.filter(item => item !== 'temporal dust');
-                    if (!inventory.includes('Stabilizing Agent')) {
+                if (hasItem('Pulsating Crystal') && hasItem('temporal dust')) {
+                    removeItem('Pulsating Crystal');
+                    removeItem('temporal dust');
+                    if (!hasItem('Stabilizing Agent')) {
                         inventory.push('Stabilizing Agent');
                     }
                 } else {
@@ -604,7 +690,7 @@ const gameData = {
                 'leave': 'past.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('temporal dust')) {
+                if (!hasItem('temporal dust')) {
                     inventory.push('temporal dust');
                 }
             }
@@ -635,7 +721,7 @@ const gameData = {
                 'leave': 'past.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('ancient cpu')) {
+                if (!hasItem('ancient cpu')) {
                     inventory.push('ancient cpu');
                 }
                 paradoxScore += 20;
@@ -678,6 +764,12 @@ const gameData = {
             text: 'The singer plays a beautiful, haunting melody. The song tells the story of a knight who fell in love with a mysterious woman who could travel through time. The woman eventually left him, and the knight was heartbroken. The singer tells you that the knight is one of the men gambling in the corner.',
             options: {
                 'leave': 'past.tavern'
+            },
+            onEnter: () => {
+                if (!rumorsCollected.includes('singer')) {
+                    rumorsCollected.push('singer');
+                    lastResponse = "You've collected a rumor from the singer.";
+                }
             }
         },
         knights_dialogue: {
@@ -745,6 +837,10 @@ const gameData = {
                         if (!memory.includes('innkeeper_clue')) {
                             memory.push('innkeeper_clue');
                         }
+                        if (!rumorsCollected.includes('innkeeper')) {
+                            rumorsCollected.push('innkeeper');
+                            lastResponse = "You've collected a rumor from the innkeeper.";
+                        }
                     },
                     nextState: 'past.tavern'
                 },
@@ -779,7 +875,7 @@ const gameData = {
                 'leave': 'past.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('Ancient CPU')) {
+                if (!hasItem('Ancient CPU')) {
                     inventory.push('Ancient CPU');
                 }
             }
@@ -866,7 +962,7 @@ const gameData = {
                 'leave': 'future.tech_lab'
             },
             onEnter: () => {
-                if (!inventory.includes('Sonic Resonator')) {
+                if (!hasItem('Sonic Resonator')) {
                     inventory.push('Sonic Resonator');
                 }
             }
@@ -877,7 +973,7 @@ const gameData = {
                 'leave': 'future.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('explosive')) {
+                if (!hasItem('explosive')) {
                     inventory.push('explosive');
                 }
             }
@@ -894,11 +990,11 @@ const gameData = {
                 'leave': 'future.intro'
             },
             onEnter: () => {
-                if (inventory.includes('ancient cpu') && inventory.includes('stabilizing agent') && inventory.includes('Prehistoric Sap')) {
-                    inventory = inventory.filter(item => item !== 'ancient cpu');
-                    inventory = inventory.filter(item => item !== 'stabilizing agent');
-                    inventory = inventory.filter(item => item !== 'Prehistoric Sap');
-                    if (!inventory.includes('temporal stabilizer')) {
+                if (hasItem('ancient cpu') && hasItem('stabilizing agent') && hasItem('Prehistoric Sap')) {
+                    removeItem('ancient cpu');
+                    removeItem('stabilizing agent');
+                    removeItem('Prehistoric Sap');
+                    if (!hasItem('temporal stabilizer')) {
                         inventory.push('temporal stabilizer');
                     }
                 } else {
@@ -929,7 +1025,7 @@ const gameData = {
                 'leave': 'future.cyber_market'
             },
             onEnter: () => {
-                if (!inventory.includes('Stealth Decoy')) {
+                if (!hasItem('Stealth Decoy')) {
                     inventory.push('Stealth Decoy');
                 }
             }
@@ -940,9 +1036,9 @@ const gameData = {
                 'leave': 'future.cyber_market'
             },
             onEnter: () => {
-                if (inventory.includes('ancient cpu')) {
-                    inventory = inventory.filter(item => item !== 'ancient cpu');
-                    if (!inventory.includes('data crystal')) {
+                if (hasItem('ancient cpu')) {
+                    removeItem('ancient cpu');
+                    if (!hasItem('data crystal')) {
                         inventory.push('data crystal');
                     }
                     paradoxScore += 20;
@@ -984,7 +1080,7 @@ const gameData = {
                 'leave': 'future.cyber_market'
             },
             onEnter: () => {
-                if (!inventory.includes('Stabilizing Agent')) {
+                if (!hasItem('Stabilizing Agent')) {
                     inventory.push('Stabilizing Agent');
                 }
             }
@@ -1012,7 +1108,7 @@ const gameData = {
                 'leave': 'future.cyber_market'
             },
             onEnter: () => {
-                if (!inventory.includes('data spike')) {
+                if (!hasItem('data spike')) {
                     inventory.push('data spike');
                 }
             }
@@ -1044,52 +1140,51 @@ const gameData = {
             options: {
                 'ask about sphere': 'future.ai_sphere',
                 'use data spike': () => {
-                    if (inventory.includes('data spike')) {
-                        return 'future.hacking_security_node_1';
+                    if (hasItem('data spike')) {
+                        return 'future.hacking_gate_1';
                     }
                     return 'future.ai_tower_no_spike';
                 },
                 'leave': 'future.leave'
             }
         },
-        hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
+        hacking_gate_1: {
+            text: 'Hacking Gate 1: Sequence Completion. "2, 3, 5, 7, 11, 13, ?" What is the next prime number?',
             options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+                '15': 'future.hacking_fail_node',
+                '17': 'future.hacking_gate_2',
+                '19': 'future.hacking_fail_node'
             }
         },
-        hacking_security_node_2: {
-            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
+        hacking_gate_2: {
+            text: 'Hacking Gate 2: Logic Deduction. "If ALL glip-glops are zorp-zorps, and SOME zorp-zorps are flip-flops, does it follow that SOME glip-glops are NECESSARILY flip-flops?"',
             options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+                'yes': 'future.hacking_fail_node',
+                'no': 'future.hacking_gate_3'
+            }
+        },
+        hacking_gate_3: {
+            text: 'Hacking Gate 3: Mathematical Calculation. "What is the approximate value of the Golden Ratio (to three decimal places)?"',
+            options: {
+                '1.414': 'future.hacking_fail_node',
+                '1.618': 'future.hacking_success_puzzle',
+                '3.141': 'future.hacking_fail_node'
             }
         },
         hacking_fail_node: {
-            text: 'The hack failed! Security systems are alerted.',
+            text: 'The hack failed! Security systems are alerted and your data spike is fried.',
             options: {
                 'back': 'future.ai_tower'
             },
             onEnter: () => {
-                suspicion += 20;
+                suspicion += 30;
+                removeItem('data spike');
             }
         },
         ai_tower_no_spike: {
             text: "You don't have a data spike to use.",
             options: {
                 'back': 'future.ai_tower'
-            }
-        },
-        hacking_puzzle: {
-            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the correct three-symbol sequence. The terminal provides a clue: "The first is the largest prime under 10, the second is the square of the first prime, and the third is a triangle number whose digits sum to 3." A keypad shows symbols for numbers 1 through 9.',
-            options: {
-                '345': 'future.hacking_failure',
-                '246': 'future.hacking_failure',
-                '793': 'future.hacking_success_puzzle',
-                '541': 'future.hacking_failure'
             }
         },
         hacking_success_puzzle: {
@@ -1100,7 +1195,7 @@ const gameData = {
                 'leave': 'future.leave'
             },
             onEnter: () => {
-                inventory = inventory.filter(item => item !== 'data spike');
+                removeItem('data spike');
             }
         },
         ai_core_puzzle: {
@@ -1109,7 +1204,7 @@ const gameData = {
                 'leave': 'future.leave'
             },
             onEnter: () => {
-                if (!inventory.includes('Temporal Core (Future)')) {
+                if (!hasItem('Temporal Core (Future)')) {
                     inventory.push('Temporal Core (Future)');
                 }
                 paradoxScore += 50;
@@ -1132,7 +1227,7 @@ const gameData = {
                 'leave': 'future.leave'
             },
             onEnter: () => {
-                inventory = inventory.filter(item => item !== 'data spike');
+                removeItem('data spike');
                 paradoxScore += 10;
             }
         },
@@ -1148,7 +1243,7 @@ const gameData = {
                 'leave': 'future.leave'
             },
             onEnter: () => {
-                if (!inventory.includes('temporal key')) {
+                if (!hasItem('temporal key')) {
                     inventory.push('temporal key');
                 }
                 paradoxScore += 50;
