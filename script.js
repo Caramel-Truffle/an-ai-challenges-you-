@@ -3,23 +3,54 @@ const userInput = document.getElementById('user-input');
 const submitButton = document.getElementById('submit-button');
 const paradoxScoreDisplay = document.getElementById('paradox-score');
 const suspicionDisplay = document.getElementById('suspicion-level');
+const statsExtraDisplay = document.getElementById('stats-extra');
 const memoryDisplay = document.getElementById('memory');
 const journalDisplay = document.getElementById('journal-display');
+const chronicleLogDisplay = document.getElementById('chronicle-log');
 
 let gameState = 'core.start';
 let inventory = [];
 let paradoxScore = 0;
 let suspicion = 0;
+let reputation = 0;
+let noiseLevel = 0;
+let rumorsCollected = [];
+let calibrated = false;
 let memory = [];
 let journal = [];
 let lastResponse = null;
+let lastAction = null;
 let currentDialogue = null;
+let antagonistLocation = 'future.tech_lab';
+let pendingDestination = null;
+
+const craftingRecipes = {
+    'temporal stabilizer': {
+        ingredients: ['ancient cpu', 'stabilizing agent', 'Prehistoric Sap'],
+        result: 'temporal stabilizer'
+    },
+    'stabilizing agent': {
+        ingredients: ['Pulsating Crystal', 'temporal dust'],
+        result: 'Stabilizing Agent'
+    }
+};
 
 function navigateToState(statePath) {
     const [period, state] = statePath.split('.');
     if (gameData[period] && gameData[period][state]) {
         gameState = statePath;
         currentDialogue = null;
+
+        // Reset some era-specific stats
+        if (statePath === 'dino.tall_grass') {
+            noiseLevel = 0;
+        }
+
+        // Move antagonist and trigger paradox events occasionally on state change
+        if (state !== 'start' && !state.includes('ending')) {
+            moveAntagonist();
+            triggerParadoxEvent();
+        }
 
         // Apply theme based on period
         const gameContainer = document.getElementById('game-container');
@@ -60,6 +91,68 @@ function resetGame() {
     location.reload();
 }
 
+function hasItem(itemName) {
+    return inventory.some(item => item.toLowerCase() === itemName.toLowerCase());
+}
+
+function removeItem(itemName) {
+    const index = inventory.findIndex(item => item.toLowerCase() === itemName.toLowerCase());
+    if (index !== -1) {
+        inventory.splice(index, 1);
+        return true;
+    }
+    return false;
+}
+
+function handleCrafting(input) {
+    if (input.startsWith('craft ')) {
+        const itemToCraft = input.replace('craft ', '').trim().toLowerCase();
+        const recipe = craftingRecipes[itemToCraft];
+
+        if (recipe) {
+            const hasIngredients = recipe.ingredients.every(ingredient => hasItem(ingredient));
+
+            if (hasIngredients) {
+                // Consume exactly one of each ingredient
+                recipe.ingredients.forEach(ingredient => removeItem(ingredient));
+                inventory.push(recipe.result);
+                lastResponse = `You successfully crafted: ${recipe.result}!`;
+                updateStory();
+                return true;
+            } else {
+                lastResponse = `You don't have all the ingredients for ${itemToCraft}. Required: ${recipe.ingredients.join(', ')}`;
+                updateStory();
+                return true;
+            }
+        } else {
+            lastResponse = `You don't know how to craft "${itemToCraft}".`;
+            updateStory();
+            return true;
+        }
+    }
+    return false;
+}
+
+function triggerParadoxEvent() {
+    if (paradoxScore > 20 && Math.random() < (paradoxScore / 200)) {
+        const events = [
+            "The ground beneath you briefly turns into liquid glass.",
+            "You see a version of yourself walking in the opposite direction, then fading away.",
+            "A flock of birds flies backwards across the sky.",
+            "The colors of the world suddenly invert for a split second.",
+            "You hear your own voice whispering from a future that hasn't happened yet."
+        ];
+        const randomEvent = events[Math.floor(Math.random() * events.length)];
+        lastResponse = `PARADOX EVENT: ${randomEvent}`;
+        updateStory();
+    }
+}
+
+function moveAntagonist() {
+    const locations = ['future.tech_lab', 'past.monastery', 'dino.strange_clearing'];
+    antagonistLocation = locations[Math.floor(Math.random() * locations.length)];
+}
+
 function updateParadoxScore() {
     paradoxScoreDisplay.textContent = `Paradox Score: ${paradoxScore}`;
     const gameContainer = document.getElementById('game-container');
@@ -73,6 +166,13 @@ function updateParadoxScore() {
 
 function updateSuspicion() {
     suspicionDisplay.textContent = `Suspicion: ${suspicion}%`;
+    if (suspicion > 50) {
+        statsExtraDisplay.textContent = `WARNING: Antagonist detected in ${antagonistLocation.split('.')[0]} era!`;
+    } else if (gameState.startsWith('dino.tall_grass')) {
+        statsExtraDisplay.textContent = `Noise Level: ${noiseLevel}/3`;
+    } else {
+        statsExtraDisplay.textContent = '';
+    }
     checkGameOver();
 }
 
@@ -275,6 +375,13 @@ function processInput() {
     const input = userInput.value.toLowerCase().trim();
     if (!input) return;
 
+    lastAction = input;
+
+    // Log to chronicle
+    const logEntry = document.createElement('div');
+    logEntry.textContent = `> ${input}`;
+    chronicleLogDisplay.prepend(logEntry);
+
     const existingError = story.querySelector('.error-message');
     if (existingError) {
         existingError.remove();
@@ -282,6 +389,7 @@ function processInput() {
 
     let handled = handleCommand(input);
     if (!handled) handled = handleDialoguePuzzle(input);
+    if (!handled) handled = handleCrafting(input);
     if (!handled) handled = handleOption(input);
 
     if (!handled) {
