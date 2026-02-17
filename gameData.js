@@ -52,10 +52,21 @@ const gameData = {
             }
         },
         final_choice: {
-            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand the antagonist\'s motivations. They are not a monster, but a desperate parent trying to save their child. You have a choice: use the cores to stabilize the timeline and escape, or use them to help the antagonist save their daughter, risking a paradox of unknown proportions.',
+            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. Dr. Thorne stands there too, his hood down, tears in his eyes. He is a man broken by grief, not by malice. You now understand: he is just trying to save Elara. You have a choice: use the cores to stabilize the timeline and escape, help him rewrite reality, or try to find a middle ground.',
             options: {
                 'escape': 'core.true_ending',
-                'help the antagonist': 'core.sacrifice_ending'
+                'help Thorne': 'core.sacrifice_ending',
+                'appeal to Thorne': () => {
+                    if (hasItem("Elara's Locket")) return 'core.reconciliation_ending';
+                    lastResponse = "You try to speak to him, but he won't listen. You have nothing to bridge the gap between you.";
+                    return 'core.final_choice';
+                }
+            }
+        },
+        reconciliation_ending: {
+            text: 'You hold out Elara\'s locket. Thorne stops, his hands trembling. He takes the locket and sees the holographic photo. "Elara..." he whispers. "I... I forgot why I started this. I was so lost in the science, in the desperation." Together, you use the Temporal Stabilizer and the Cores to anchor the moment of the accident. You don\'t rewrite history, you heal it. In the new, corrected timeline, the accident is averted. Thorne remains a scientist, but a happy one. Elara grows up. And you? You are the silent guardian of this peace, a master of time who chose mercy over escape. You step into the light, finally at peace.',
+            options: {
+                'play again': 'core.start'
             }
         },
         sacrifice_ending: {
@@ -65,21 +76,47 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are flickering with holographic advertisements. The temporal friction is intense. You need something to mend the local paradoxes to proceed.',
             options: {
-                'move forward': 'core.rift_2'
+                'stabilize rift': () => {
+                    if (hasItem('temporal dust')) {
+                        removeItem('temporal dust');
+                        lastResponse = "The dust settles the flickering reality. The path forward clears.";
+                        return 'core.rift_2';
+                    }
+                    lastResponse = "The reality is too unstable to cross. You need something to mend the paradoxes (Temporal Dust).";
+                    return 'core.rift_1';
+                },
+                'retreat': 'core.sphere'
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'The scene shifts. You are in the medieval marketplace, but a Tyrannosaurus Rex is wandering through the stalls. It spots you and roars, its sound a mix of a beast\'s cry and a digital glitch. You need a way to calm or distract it.',
             options: {
-                'move forward': 'core.rift_3'
+                'calm beast': () => {
+                    if (hasItem('Prehistoric Sap')) {
+                        removeItem('Prehistoric Sap');
+                        lastResponse = "The ancient aroma of the sap confuses the beast. It turns away, distracted by the scent of its own era.";
+                        return 'core.rift_3';
+                    }
+                    lastResponse = "The beast blocks your way. Brute force won't work here. You need something from its own time (Prehistoric Sap).";
+                    return 'core.rift_2';
+                },
+                'retreat': 'core.sphere'
             }
         },
         rift_3: {
-            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
+            text: 'Finally, you reach the future city, now reclaimed by massive prehistoric vines. The Chronos Sphere is visible through a dense wall of molecularly-shifted flora. You need something to bypass this impossible barrier.',
             options: {
-                'reach the sphere': 'core.final_choice'
+                'shatter vines': () => {
+                    if (hasItem('Sonic Resonator')) {
+                        lastResponse = "The resonator hums, vibrating the vines until they shatter like glass. The way to the Sphere is open.";
+                        return 'core.final_choice';
+                    }
+                    lastResponse = "The vines are impenetrable. Brute force is useless. You need a specialized tool (Sonic Resonator).";
+                    return 'core.rift_3';
+                },
+                'retreat': 'core.sphere'
             }
         }
     },
@@ -107,6 +144,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
+                noiseLevel = 0;
                 if (!journal.includes('Lost in the tall grass. Something is stalking me.')) {
                     journal.push('Lost in the tall grass. Something is stalking me.');
                 }
@@ -127,6 +165,9 @@ const gameData = {
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                noiseLevel++;
             }
         },
         find_toy: {
@@ -407,7 +448,11 @@ const gameData = {
                 'blacksmith': 'past.blacksmith',
                 'alchemist': 'past.alchemist_shop',
                 'tavern': 'past.tavern',
-                'visit monastery': 'past.monastery',
+                'visit monastery': () => {
+                    if (rumorsCollected.length >= 2) return 'past.monastery';
+                    lastResponse = "You don't know where the monastery is yet. Perhaps someone in the tavern knows.";
+                    return 'past.intro';
+                },
                 'return to sphere': 'core.sphere'
             }
         },
@@ -675,9 +720,12 @@ const gameData = {
             }
         },
         singer_song: {
-            text: 'The singer plays a beautiful, haunting melody. The song tells the story of a knight who fell in love with a mysterious woman who could travel through time. The woman eventually left him, and the knight was heartbroken. The singer tells you that the knight is one of the men gambling in the corner.',
+            text: 'The singer plays a beautiful, haunting melody. The song tells the story of a knight who fell in love with a mysterious woman who could travel through time. The woman eventually left him, and the knight was heartbroken. The singer tells you that the knight is one of the men gambling in the corner. She also whispers: "If you seek the monks on the hill, follow the path behind the old oak tree."',
             options: {
                 'leave': 'past.tavern'
+            },
+            onEnter: () => {
+                if (!rumorsCollected.includes('singer')) rumorsCollected.push('singer');
             }
         },
         knights_dialogue: {
@@ -745,6 +793,7 @@ const gameData = {
                         if (!memory.includes('innkeeper_clue')) {
                             memory.push('innkeeper_clue');
                         }
+                        if (!rumorsCollected.includes('innkeeper')) rumorsCollected.push('innkeeper');
                     },
                     nextState: 'past.tavern'
                 },
@@ -850,10 +899,9 @@ const gameData = {
             }
         },
         tech_lab: {
-            text: 'You enter the lab. It\'s clean, sterile, and filled with advanced equipment you don\'t recognize. A large holographic terminal hums in the center of the room, displaying complex temporal equations.',
+            text: 'You enter the lab. It\'s clean, sterile, and filled with advanced equipment you don\'t recognize. A large holographic terminal hums in the center of the room, displaying complex temporal equations. You notice a fabrication unit that can "craft" items if you have the right components.',
             options: {
                 'use terminal': 'future.use_terminal',
-                'craft stabilizer': 'future.craft_stabilizer',
                 'get explosive': 'future.get_explosive',
                 'take sonic resonator': 'future.take_resonator',
                 'confront antagonist': 'future.antagonist_encounter',
@@ -1044,52 +1092,51 @@ const gameData = {
             options: {
                 'ask about sphere': 'future.ai_sphere',
                 'use data spike': () => {
-                    if (inventory.includes('data spike')) {
-                        return 'future.hacking_security_node_1';
+                    if (hasItem('data spike')) {
+                        return 'future.hacking_gate_1';
                     }
                     return 'future.ai_tower_no_spike';
                 },
                 'leave': 'future.leave'
             }
         },
-        hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
-            options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+        hacking_gate_1: {
+            text: 'SECURITY GATE 1: SEQUENCE SYNC. The screen displays: 2, 3, 5, 7, 11, 13, ___. Enter the next value in the sequence to continue.',
+            puzzle: {
+                solution: '17',
+                success: 'future.hacking_gate_2',
+                fail: 'future.hacking_fail'
             }
         },
-        hacking_security_node_2: {
-            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
-            options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+        hacking_gate_2: {
+            text: 'SECURITY GATE 2: RECURSIVE LOGIC. The screen displays: 1, 1, 2, 3, 5, ___. Enter the next value in the sequence to continue.',
+            puzzle: {
+                solution: '8',
+                success: 'future.hacking_gate_3',
+                fail: 'future.hacking_fail'
             }
         },
-        hacking_fail_node: {
-            text: 'The hack failed! Security systems are alerted.',
+        hacking_gate_3: {
+            text: 'SECURITY GATE 3: TEMPORAL CONSTANT. The screen displays: "The ratio of beauty in the flow of time." Clue: φ (to three decimal places).',
+            puzzle: {
+                solution: '1.618',
+                success: 'future.hacking_success_puzzle',
+                fail: 'future.hacking_fail'
+            }
+        },
+        hacking_fail: {
+            text: 'ACCESS DENIED. A surge of electricity courses through the terminal. Security drones are approaching.',
             options: {
                 'back': 'future.ai_tower'
             },
             onEnter: () => {
-                suspicion += 20;
+                suspicion += 25;
             }
         },
         ai_tower_no_spike: {
-            text: "You don't have a data spike to use.",
+            text: "You don't have a data spike to use. The tower's defense grid remains active.",
             options: {
                 'back': 'future.ai_tower'
-            }
-        },
-        hacking_puzzle: {
-            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the correct three-symbol sequence. The terminal provides a clue: "The first is the largest prime under 10, the second is the square of the first prime, and the third is a triangle number whose digits sum to 3." A keypad shows symbols for numbers 1 through 9.',
-            options: {
-                '345': 'future.hacking_failure',
-                '246': 'future.hacking_failure',
-                '793': 'future.hacking_success_puzzle',
-                '541': 'future.hacking_failure'
             }
         },
         hacking_success_puzzle: {
