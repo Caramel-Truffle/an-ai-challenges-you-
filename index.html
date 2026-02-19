@@ -1,24 +1,49 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>The Chronos Sphere</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Chronos Sphere - Temporal Protocol</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
-        </div>
+        <header>
+            <h1 id="title">The Chronos Sphere</h1>
+            <div id="stats-panel">
+                <div class="stat-box">Paradox: <span id="paradox-score">0</span></div>
+                <div class="stat-box">Suspicion: <span id="suspicion-level">0%</span></div>
+                <div class="stat-box">Reputation: <span id="reputation">0</span></div>
+            </div>
+            <div id="stats-extra"></div>
+        </header>
+
+        <main id="game-main">
+            <div id="story-container">
+                <div id="story"></div>
+                <div id="input-container">
+                    <input type="text" id="user-input" placeholder="Enter command or choice..." autofocus autocomplete="off">
+                    <button id="submit-button">Execute</button>
+                </div>
+            </div>
+
+            <aside id="info-panel">
+                <div class="panel-section">
+                    <h3>Chronicle Log</h3>
+                    <div id="chronicle-log"></div>
+                </div>
+                <div class="panel-section">
+                    <h3>Inventory</h3>
+                    <div id="inventory-display"></div>
+                </div>
+                <div class="panel-section">
+                    <h3>Journal</h3>
+                    <div id="journal-display"></div>
+                </div>
+            </aside>
+        </main>
     </div>
+
     <script src="gameData.js"></script>
     <script src="script.js"></script>
 </body>
