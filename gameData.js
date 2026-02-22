@@ -55,7 +55,14 @@ const gameData = {
             text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand the antagonist\'s motivations. They are not a monster, but a desperate parent trying to save their child. You have a choice: use the cores to stabilize the timeline and escape, or use them to help the antagonist save their daughter, risking a paradox of unknown proportions.',
             options: {
                 'escape': 'core.true_ending',
-                'help the antagonist': 'core.sacrifice_ending'
+                'help the antagonist': 'core.sacrifice_ending',
+                'appeal to Thorne': () => {
+                    if (hasItem("Elara's Locket") && hasItem("temporal stabilizer")) {
+                        return 'core.master_of_time_ending';
+                    }
+                    lastResponse = "You try to speak to Dr. Thorne, but without proof of your intentions and a way to truly stabilize time, he won't listen.";
+                    return 'core.final_choice';
+                }
             }
         },
         sacrifice_ending: {
@@ -65,15 +72,31 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus. The rift is unstable and requires constant energy to traverse.',
             options: {
-                'move forward': 'core.rift_2'
+                'stabilize with temporal dust': () => {
+                    if (hasItem('temporal dust')) {
+                        removeItem('temporal dust');
+                        return 'core.rift_2';
+                    }
+                    lastResponse = "The rift is too violent! You need Temporal Dust to stabilize your path forward.";
+                    return 'core.rift_1';
+                },
+                'retreat': 'core.sphere'
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike. The temporal pressure is mounting.',
             options: {
-                'move forward': 'core.rift_3'
+                'stabilize with prehistoric sap': () => {
+                    if (hasItem('Prehistoric Sap')) {
+                        removeItem('Prehistoric Sap');
+                        return 'core.rift_3';
+                    }
+                    lastResponse = "The timeline is merging too fast. You need Prehistoric Sap to bond the disparate eras together.";
+                    return 'core.rift_2';
+                },
+                'retreat': 'core.sphere'
             }
         },
         rift_3: {
@@ -107,6 +130,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
+                noiseLevel = 0;
                 if (!journal.includes('Lost in the tall grass. Something is stalking me.')) {
                     journal.push('Lost in the tall grass. Something is stalking me.');
                 }
@@ -127,6 +151,12 @@ const gameData = {
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                noiseLevel++;
+                if (noiseLevel > 3) {
+                    navigateToState('dino.tall_grass_fail');
+                }
             }
         },
         find_toy: {
@@ -342,9 +372,7 @@ const gameData = {
                 'leave': 'dino.swamp'
             },
             onEnter: () => {
-                if (!inventory.includes('Prehistoric Sap')) {
-                    inventory.push('Prehistoric Sap');
-                }
+                inventory.push('Prehistoric Sap');
             }
         },
         swing_to_skeleton: {
@@ -407,7 +435,13 @@ const gameData = {
                 'blacksmith': 'past.blacksmith',
                 'alchemist': 'past.alchemist_shop',
                 'tavern': 'past.tavern',
-                'visit monastery': 'past.monastery',
+                'visit monastery': () => {
+                    if (rumorsCollected.includes('singer') && rumorsCollected.includes('innkeeper')) {
+                        return 'past.monastery';
+                    }
+                    lastResponse = "The path to the monastery is guarded. You'll need to gather more local rumors (perhaps from the tavern) before you can convince the guards to let you pass.";
+                    return 'past.intro';
+                },
                 'return to sphere': 'core.sphere'
             }
         },
@@ -678,6 +712,11 @@ const gameData = {
             text: 'The singer plays a beautiful, haunting melody. The song tells the story of a knight who fell in love with a mysterious woman who could travel through time. The woman eventually left him, and the knight was heartbroken. The singer tells you that the knight is one of the men gambling in the corner.',
             options: {
                 'leave': 'past.tavern'
+            },
+            onEnter: () => {
+                if (!rumorsCollected.includes('singer')) {
+                    rumorsCollected.push('singer');
+                }
             }
         },
         knights_dialogue: {
@@ -744,6 +783,9 @@ const gameData = {
                     onEnter: () => {
                         if (!memory.includes('innkeeper_clue')) {
                             memory.push('innkeeper_clue');
+                        }
+                        if (!rumorsCollected.includes('innkeeper')) {
+                            rumorsCollected.push('innkeeper');
                         }
                     },
                     nextState: 'past.tavern'
@@ -913,11 +955,19 @@ const gameData = {
             }
         },
         cyber_market: {
-            text: 'You browse the market. A vendor is selling a data crystal that contains a wealth of historical information. "A real bargain," he says, "for someone who wants to know the past." He is asking for a strange, ancient CPU. You also see a data broker offering information about the future. A shady dealer in the corner is selling "stealth decoys".',
+            text: 'You browse the market. A vendor is selling a data crystal that contains a wealth of historical information. "A real bargain," he says, "for someone who wants to know the past." He is asking for a strange, ancient CPU. You also see a data broker offering information about the future. A shady dealer in the corner is selling "stealth decoys". A collector of ancient relics has a small jar of "shimmering dust" for sale.',
             options: {
                 'buy crystal': 'future.buy_crystal',
                 'talk to data broker': 'future.data_broker',
                 'buy decoy': 'future.buy_decoy',
+                'buy shimmering dust': () => {
+                    if (paradoxScore < 90) {
+                        inventory.push('temporal dust');
+                        paradoxScore += 10;
+                        return 'future.cyber_market';
+                    }
+                    return 'core.paradox_ending';
+                },
                 'visit clinic': 'future.black_market_clinic',
                 'visit data archives': 'future.data_archives',
                 'leave': 'future.leave'
@@ -1064,7 +1114,7 @@ const gameData = {
             text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
             options: {
                 '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
+                '8': 'future.hacking_gate_1',
                 '9': 'future.hacking_fail_node'
             }
         },
@@ -1083,13 +1133,28 @@ const gameData = {
                 'back': 'future.ai_tower'
             }
         },
-        hacking_puzzle: {
-            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the correct three-symbol sequence. The terminal provides a clue: "The first is the largest prime under 10, the second is the square of the first prime, and the third is a triangle number whose digits sum to 3." A keypad shows symbols for numbers 1 through 9.',
+        hacking_gate_1: {
+            text: 'Hacking Gate 1: Sequence Completion. The system requires the next number in this sequence: 2, 3, 5, 7, 11, 13...',
             options: {
-                '345': 'future.hacking_failure',
-                '246': 'future.hacking_failure',
-                '793': 'future.hacking_success_puzzle',
-                '541': 'future.hacking_failure'
+                '15': 'future.hacking_fail_node',
+                '17': 'future.hacking_gate_2',
+                '19': 'future.hacking_fail_node'
+            }
+        },
+        hacking_gate_2: {
+            text: 'Hacking Gate 2: Logic Deduction. The system requires the next number in the Fibonacci sequence: 1, 1, 2, 3, 5...',
+            options: {
+                '7': 'future.hacking_fail_node',
+                '8': 'future.hacking_gate_3',
+                '13': 'future.hacking_fail_node'
+            }
+        },
+        hacking_gate_3: {
+            text: 'Hacking Gate 3: Mathematical Constant. The system requires the "Temporal Constant" (Golden Ratio), rounded to three decimal places.',
+            options: {
+                '1.414': 'future.hacking_fail_node',
+                '1.618': 'future.hacking_success_puzzle',
+                '3.141': 'future.hacking_fail_node'
             }
         },
         hacking_success_puzzle: {
@@ -1111,6 +1176,9 @@ const gameData = {
             onEnter: () => {
                 if (!inventory.includes('Temporal Core (Future)')) {
                     inventory.push('Temporal Core (Future)');
+                }
+                if (!inventory.includes('temporal key')) {
+                    inventory.push('temporal key');
                 }
                 paradoxScore += 50;
             }
