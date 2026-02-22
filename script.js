@@ -14,12 +14,71 @@ let memory = [];
 let journal = [];
 let lastResponse = null;
 let currentDialogue = null;
+let noiseLevel = 0;
+let reputation = 0;
+let antagonistLocation = 'future.tech_lab';
+let rumorsCollected = [];
+let isNavigating = false;
+
+const craftingRecipes = {
+    'temporal stabilizer': ['ancient cpu', 'stabilizing agent', 'Prehistoric Sap'],
+    'stabilizing agent': ['Pulsating Crystal', 'temporal dust']
+};
+
+function hasItem(itemName) {
+    return inventory.some(item => item.toLowerCase() === itemName.toLowerCase());
+}
+
+function removeItem(itemName) {
+    const index = inventory.findIndex(item => item.toLowerCase() === itemName.toLowerCase());
+    if (index !== -1) {
+        inventory.splice(index, 1);
+        return true;
+    }
+    return false;
+}
+
+function handleCrafting(input) {
+    if (input.startsWith('craft ')) {
+        const itemToCraft = input.replace('craft ', '').trim();
+        const recipeKey = Object.keys(craftingRecipes).find(key => key.toLowerCase() === itemToCraft.toLowerCase());
+
+        if (recipeKey) {
+            const ingredients = craftingRecipes[recipeKey];
+            const hasAllIngredients = ingredients.every(ing => hasItem(ing));
+
+            if (hasAllIngredients) {
+                ingredients.forEach(ing => removeItem(ing));
+                inventory.push(recipeKey);
+                lastResponse = `You successfully crafted: ${recipeKey}`;
+                return true;
+            } else {
+                lastResponse = `You are missing ingredients for ${recipeKey}. Required: ${ingredients.join(', ')}`;
+                return true;
+            }
+        } else {
+            lastResponse = `Unknown crafting recipe: ${itemToCraft}`;
+            return true;
+        }
+    }
+    return false;
+}
+
+function moveAntagonist() {
+    const locations = [
+        'dino.intro', 'dino.strange_clearing',
+        'past.intro', 'past.monastery', 'past.tavern',
+        'future.intro', 'future.cyber_market', 'future.tech_lab'
+    ];
+    antagonistLocation = locations[Math.floor(Math.random() * locations.length)];
+}
 
 function navigateToState(statePath) {
     const [period, state] = statePath.split('.');
     if (gameData[period] && gameData[period][state]) {
         gameState = statePath;
         currentDialogue = null;
+        isNavigating = true;
 
         // Apply theme based on period
         const gameContainer = document.getElementById('game-container');
@@ -39,10 +98,22 @@ function navigateToState(statePath) {
 
         // Future era specific logic: moving adds a bit of suspicion
         if (period === 'future' && state !== 'intro' && !state.includes('fail')) {
-            suspicion = Math.min(100, suspicion + 2);
+            suspicion = Math.min(100, suspicion + 5);
+        }
+
+        moveAntagonist();
+
+        // Check for encounter
+        if (gameState === antagonistLocation && !gameState.includes('ending') && !gameState.includes('encounter')) {
+            const encounterState = period + '.antagonist_encounter';
+            if (gameData[period] && gameData[period]['antagonist_encounter']) {
+                navigateToState(encounterState);
+                return;
+            }
         }
 
         updateStory();
+        isNavigating = false;
     } else {
         console.error(`State not found: ${statePath}`);
     }
@@ -136,13 +207,16 @@ const commands = {
     },
     'listen': () => {
         if (gameState.startsWith('dino.tall_grass') || gameState === 'dino.predator_nearby') {
+            let feedback = "";
+            if (noiseLevel === 0) feedback = "The jungle is relatively quiet, but you can hear a faint metallic clinking coming from the right.";
+            else if (noiseLevel === 1) feedback = "The rustling is louder now. Something is definitely moving in the grass to your left.";
+            else if (noiseLevel === 2) feedback = "Heavy breathing and clicking sounds are very close. You need to be extremely quiet.";
+            else feedback = "A low growl vibrates through the ground. You are on the verge of being discovered!";
+
             if (gameState === 'dino.predator_nearby') {
-                lastResponse = "You hear heavy breathing and clicking sounds directly ahead. DON'T GO FORWARD.";
-            } else if (gameState === 'dino.tall_grass') {
-                lastResponse = "You hear rustling to the left. It sounds like something big.";
-            } else {
-                lastResponse = "You hear the wind whistling through the grass and a faint metallic clinking to the right.";
+                feedback += " DON'T GO FORWARD.";
             }
+            lastResponse = feedback;
         } else {
             lastResponse = "You hear the natural sounds of the era.";
         }
@@ -271,6 +345,31 @@ function handleInvalidInput() {
     story.appendChild(p);
 }
 
+function addToChronicle(input, response) {
+    const chronicleLog = document.getElementById('chronicle-log');
+    if (chronicleLog) {
+        const entry = document.createElement('div');
+        entry.className = 'chronicle-entry';
+
+        if (input) {
+            const cmd = document.createElement('div');
+            cmd.className = 'chronicle-command';
+            cmd.textContent = `> ${input}`;
+            entry.appendChild(cmd);
+        }
+
+        if (response) {
+            const resp = document.createElement('div');
+            resp.className = 'chronicle-response';
+            resp.textContent = response;
+            entry.appendChild(resp);
+        }
+
+        chronicleLog.appendChild(entry);
+        chronicleLog.scrollTop = chronicleLog.scrollHeight;
+    }
+}
+
 function processInput() {
     const input = userInput.value.toLowerCase().trim();
     if (!input) return;
@@ -281,23 +380,46 @@ function processInput() {
     }
 
     let handled = handleCommand(input);
-    if (!handled) handled = handleDialoguePuzzle(input);
-    if (!handled) handled = handleOption(input);
+    if (!handled) {
+        handled = handleCrafting(input);
+    }
+    if (!handled) {
+        handled = handleDialoguePuzzle(input);
+    }
+    if (!handled) {
+        handled = handleOption(input);
+    }
 
     if (!handled) {
         handleInvalidInput();
     } else {
+        const recordedInput = input;
         userInput.value = '';
         updateParadoxScore();
         updateSuspicion();
         updateMemory();
         updateJournal();
+
+        const currentState = getCurrentState();
+        const responseText = (lastResponse ? lastResponse + " " : "") + (currentState ? currentState.text.substring(0, 50) + "..." : "");
+        addToChronicle(recordedInput, responseText);
+
         updateStory();
     }
 }
 
 function updateStory() {
     story.innerHTML = '';
+
+    const statsExtra = document.getElementById('stats-extra');
+    if (statsExtra) {
+        if (suspicion > 50) {
+            statsExtra.textContent = `WARNING: Antagonist detected near ${antagonistLocation}`;
+            statsExtra.style.display = 'block';
+        } else {
+            statsExtra.style.display = 'none';
+        }
+    }
 
     if (lastResponse) {
         const p = document.createElement('p');

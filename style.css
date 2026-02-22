@@ -57,6 +57,40 @@ body {
     min-height: 50px;
 }
 
+#stats-extra {
+    font-size: 1.2em;
+    font-weight: bold;
+    margin-bottom: 15px;
+    padding: 5px;
+    background-color: rgba(255, 0, 0, 0.1);
+    display: none;
+}
+
+#chronicle-log {
+    font-size: 0.9em;
+    color: #888;
+    max-height: 150px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+    text-align: left;
+    padding: 10px;
+    border: 1px solid #444;
+    background-color: #000;
+}
+
+.chronicle-entry {
+    margin-bottom: 5px;
+    border-bottom: 1px solid #222;
+}
+
+.chronicle-command {
+    color: #00ffff;
+}
+
+.chronicle-response {
+    color: #f2f2f2;
+}
+
 #input-container {
     display: flex;
     justify-content: center;
