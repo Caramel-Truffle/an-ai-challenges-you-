@@ -7,15 +7,33 @@
 <body>
     <div id="game-container">
         <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
+
+        <div id="stats-panel">
+            <div id="paradox-score">Paradox: 0</div>
+            <div id="suspicion-level">Suspicion: 0%</div>
+            <div id="reputation-level">Reputation: 0</div>
         </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
+
+        <div id="stats-extra"></div>
+
+        <div id="main-content">
+            <div id="story"></div>
+            <div id="chronicle-log"></div>
+        </div>
+
+        <div id="inventory-journal-container">
+            <div id="memory">
+                <h3>Inventory</h3>
+                <div id="inventory-list"></div>
+            </div>
+            <div id="journal-display">
+                <h3>Journal</h3>
+                <div id="journal-list"></div>
+            </div>
+        </div>
+
         <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
+            <input type="text" id="user-input" placeholder="Enter your command..." autocomplete="off">
             <button id="submit-button">Submit</button>
         </div>
     </div>
