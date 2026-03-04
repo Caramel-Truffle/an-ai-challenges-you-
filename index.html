@@ -1,23 +1,51 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
+        <header>
+            <h1 id="title">The Chronos Sphere</h1>
+            <div id="stats-panel">
+                <div id="paradox-score" title="Reality stability. Reaching 100 causes a total collapse.">Paradox Score: 0</div>
+                <div id="suspicion-level" title="Future era security awareness. Reaching 100 triggers an antagonist encounter.">Suspicion: 0%</div>
+                <div id="reputation-display" title="Standing with the inhabitants of the past.">Reputation: 0</div>
+            </div>
+            <div id="stats-extra"></div>
+        </header>
+
+        <main id="main-display">
+            <div id="story-container">
+                <div id="story">
+                    <!-- Narrative content injected here -->
+                </div>
+            </div>
+
+            <aside id="sidebar">
+                <div id="inventory-display">
+                    <h3>Inventory</h3>
+                    <!-- Inventory items injected here -->
+                </div>
+                <div id="journal-display">
+                    <h3>Journal</h3>
+                    <!-- Logged clues injected here -->
+                </div>
+            </aside>
+        </main>
+
+        <section id="chronicle-section">
+            <h3>Chronicle Log</h3>
+            <div id="chronicle-log"></div>
+        </section>
+
+        <footer id="input-container">
+            <input type="text" id="user-input" placeholder="Enter your command..." autofocus>
             <button id="submit-button">Submit</button>
-        </div>
+        </footer>
     </div>
     <script src="gameData.js"></script>
     <script src="script.js"></script>
