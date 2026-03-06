@@ -1,128 +1,189 @@
+:root {
+    --bg-color: #0d0d0d;
+    --text-color: #e0e0e0;
+    --neon-cyan: #00ffcc;
+    --neon-magenta: #ff00ff;
+    --neon-gold: #ffd700;
+    --neon-green: #39ff14;
+    --neon-red: #ff3131;
+    --border-glow: 0 0 10px rgba(0, 255, 204, 0.5);
+}
+
 body {
-    background-color: #1a1a1a;
-    color: #f2f2f2;
+    background-color: var(--bg-color);
+    color: var(--text-color);
     font-family: 'Courier New', Courier, monospace;
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    min-height: 100vh;
     margin: 0;
+    padding: 20px;
+    box-sizing: border-box;
 }
 
 #game-container {
-    width: 80%;
-    max-width: 800px;
-    border: 2px solid #00ffff;
-    padding: 20px;
-    text-align: center;
-    box-shadow: 0 0 20px #00ffff;
+    width: 100%;
+    max-width: 900px;
+    border: 2px solid var(--neon-cyan);
+    padding: 30px;
+    background-color: rgba(20, 20, 20, 0.9);
+    box-shadow: 0 0 20px rgba(0, 255, 204, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
 }
 
 #title {
     font-size: 2.5em;
-    margin-bottom: 20px;
-    color: #00ffff;
+    margin: 0;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 10px var(--neon-cyan);
+    text-align: center;
+}
+
+#stats-panel {
+    display: flex;
+    justify-content: space-around;
+    padding: 10px;
+    border: 1px solid #333;
+    background: #1a1a1a;
+}
+
+#paradox-score { color: var(--neon-red); }
+#suspicion-level { color: var(--neon-magenta); }
+#reputation-level { color: var(--neon-gold); }
+
+#stats-extra {
+    text-align: center;
+    font-weight: bold;
+    min-height: 1.2em;
+    color: var(--neon-green);
 }
 
 #story {
-    font-size: 1.2em;
+    font-size: 1.1em;
     line-height: 1.6;
-    margin-bottom: 20px;
+    min-height: 150px;
+    padding: 15px;
+    border-left: 3px solid var(--neon-cyan);
+    background: rgba(255, 255, 255, 0.05);
 }
 
-#paradox-score {
-    font-size: 1.1em;
-    margin-bottom: 15px;
-    color: #ff4d4d;
+#story ul {
+    list-style: none;
+    padding: 0;
 }
 
-#suspicion-level {
-    font-size: 1.1em;
-    margin-bottom: 15px;
-    color: #ff9900;
+#story li {
+    margin: 10px 0;
 }
 
-#memory {
-    font-size: 1.1em;
-    margin-bottom: 15px;
-    color: #ffff00;
+#story a {
+    color: var(--neon-cyan);
+    text-decoration: none;
+    cursor: pointer;
 }
 
-#journal-display {
-    font-size: 1.1em;
-    margin-bottom: 15px;
-    color: #a1ffb3;
-    border: 1px solid #a1ffb3;
-    padding: 10px;
-    min-height: 50px;
+#story a:hover {
+    text-decoration: underline;
+    text-shadow: 0 0 5px var(--neon-cyan);
 }
 
 #input-container {
     display: flex;
-    justify-content: center;
+    gap: 10px;
 }
 
 #user-input {
-    width: 70%;
-    padding: 10px;
+    flex-grow: 1;
+    padding: 12px;
     font-size: 1em;
-    border: 1px solid #00ffff;
-    background-color: #333;
-    color: #f2f2f2;
+    border: 1px solid var(--neon-cyan);
+    background-color: #000;
+    color: var(--neon-cyan);
+    outline: none;
 }
 
 #submit-button {
-    padding: 10px 20px;
+    padding: 12px 25px;
     font-size: 1em;
-    border: 1px solid #00ffff;
-    background-color: #333;
-    color: #f2f2f2;
+    border: 1px solid var(--neon-cyan);
+    background-color: #1a1a1a;
+    color: var(--neon-cyan);
     cursor: pointer;
+    transition: all 0.3s;
 }
 
 #submit-button:hover {
-    background-color: #00ffff;
-    color: #1a1a1a;
+    background-color: var(--neon-cyan);
+    color: #000;
+    box-shadow: 0 0 15px var(--neon-cyan);
 }
+
+#ui-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+#inventory-section, #journal-section, #chronicle-container {
+    border: 1px solid #333;
+    padding: 10px;
+    background: #141414;
+}
+
+#inventory-section h3, #journal-section h3, #chronicle-container h3 {
+    margin-top: 0;
+    font-size: 1em;
+    border-bottom: 1px solid #333;
+    padding-bottom: 5px;
+    color: var(--neon-cyan);
+}
+
+#inventory ul, #journal-display ul, #chronicle-log ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0.9em;
+}
+
+#inventory li, #journal-display li {
+    margin-bottom: 5px;
+}
+
+#chronicle-log {
+    max-height: 150px;
+    overflow-y: auto;
+    font-size: 0.85em;
+    color: #888;
+}
+
+.dialogue-response {
+    color: var(--neon-green);
+    font-style: italic;
+    margin-bottom: 10px;
+}
+
+.error-message {
+    color: var(--neon-red) !important;
+}
+
+/* Themes */
+.dino-theme { border-color: var(--neon-green) !important; box-shadow: 0 0 20px rgba(57, 255, 20, 0.2) !important; }
+.dino-theme #title, .dino-theme #user-input, .dino-theme #submit-button { color: var(--neon-green) !important; border-color: var(--neon-green) !important; }
+.dino-theme #story { border-left-color: var(--neon-green); }
+
+.past-theme { border-color: var(--neon-gold) !important; box-shadow: 0 0 20px rgba(255, 215, 0, 0.2) !important; }
+.past-theme #title, .past-theme #user-input, .past-theme #submit-button { color: var(--neon-gold) !important; border-color: var(--neon-gold) !important; }
+.past-theme #story { border-left-color: var(--neon-gold); }
+
+.future-theme { border-color: var(--neon-magenta) !important; box-shadow: 0 0 20px rgba(255, 0, 255, 0.2) !important; }
+.future-theme #title, .future-theme #user-input, .future-theme #submit-button { color: var(--neon-magenta) !important; border-color: var(--neon-magenta) !important; }
+.future-theme #story { border-left-color: var(--neon-magenta); }
 
 .paradox-glitch {
-    filter: hue-rotate(30deg);
-    animation: shake 0.2s infinite, glitch-color 1s infinite;
-}
-
-@keyframes glitch-color {
-    0% { filter: hue-rotate(0deg) contrast(100%); }
-    25% { filter: hue-rotate(90deg) contrast(150%); }
-    50% { filter: hue-rotate(180deg) contrast(100%); transform: scale(1.01); }
-    75% { filter: hue-rotate(270deg) contrast(150%); }
-    100% { filter: hue-rotate(360deg) contrast(100%); }
-}
-
-.dino-theme {
-    border-color: #4dff4d !important;
-    box-shadow: 0 0 20px #4dff4d !important;
-}
-
-.dino-theme #title {
-    color: #4dff4d;
-}
-
-.past-theme {
-    border-color: #ffd700 !important;
-    box-shadow: 0 0 20px #ffd700 !important;
-}
-
-.past-theme #title {
-    color: #ffd700;
-}
-
-.future-theme {
-    border-color: #00ffff !important;
-    box-shadow: 0 0 20px #00ffff !important;
-}
-
-.future-theme #title {
-    color: #00ffff;
+    animation: shake 0.2s infinite;
 }
 
 @keyframes shake {
