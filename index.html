@@ -1,24 +1,47 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
+        <h1 id="title">THE CHRONOS SPHERE</h1>
+
+        <div id="stats-panel">
+            <div id="paradox-score" class="stat">Paradox Score: 0</div>
+            <div id="suspicion-level" class="stat">Suspicion: 0%</div>
+            <div id="stats-extra" class="stat"></div>
         </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
+
+        <div id="main-interface">
+            <div id="story">
+                <p>Initializing temporal terminal...</p>
+            </div>
+
+            <div id="chronicle-log"></div>
+        </div>
+
+        <div id="sidebar">
+            <div id="memory">
+                <h3>Inventory</h3>
+                <p>Empty</p>
+            </div>
+            <div id="journal-container">
+                <h3>Journal</h3>
+                <div id="journal-display"></div>
+            </div>
+        </div>
+
         <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
+            <div id="prompt">></div>
+            <input type="text" id="user-input" placeholder="Enter command..." autofocus autocomplete="off">
+            <button id="submit-button">EXECUTE</button>
         </div>
     </div>
+
     <script src="gameData.js"></script>
     <script src="script.js"></script>
 </body>
