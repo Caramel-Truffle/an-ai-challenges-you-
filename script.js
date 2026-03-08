@@ -5,21 +5,102 @@ const paradoxScoreDisplay = document.getElementById('paradox-score');
 const suspicionDisplay = document.getElementById('suspicion-level');
 const memoryDisplay = document.getElementById('memory');
 const journalDisplay = document.getElementById('journal-display');
+const statsExtra = document.getElementById('stats-extra');
+const chronicleLog = document.getElementById('chronicle-log');
 
 let gameState = 'core.start';
 let inventory = [];
 let paradoxScore = 0;
 let suspicion = 0;
+let reputation = 0;
+let noiseLevel = 0;
+let rumorsCollected = [];
+let syncLevel = 0;
+let antagonistLocation = 'past.monastery';
+let isNavigating = false;
 let memory = [];
 let journal = [];
 let lastResponse = null;
 let currentDialogue = null;
 
+function hasItem(itemName) {
+    return inventory.some(item => item.toLowerCase() === itemName.toLowerCase());
+}
+
+function removeItem(itemName) {
+    const index = inventory.findIndex(item => item.toLowerCase() === itemName.toLowerCase());
+    if (index !== -1) {
+        inventory.splice(index, 1);
+        return true;
+    }
+    return false;
+}
+
+const craftingRecipes = {
+    'temporal stabilizer': ['ancient cpu', 'stabilizing agent', 'prehistoric sap'],
+    'stabilizing agent': ['pulsating crystal', 'temporal dust']
+};
+
+function handleCrafting(itemToCraft) {
+    const recipe = craftingRecipes[itemToCraft.toLowerCase()];
+    if (!recipe) {
+        lastResponse = `You don't know how to craft ${itemToCraft}.`;
+        return false;
+    }
+
+    const hasAllIngredients = recipe.every(ingredient => hasItem(ingredient));
+
+    if (hasAllIngredients) {
+        recipe.forEach(ingredient => removeItem(ingredient));
+        inventory.push(itemToCraft);
+        lastResponse = `Successfully crafted ${itemToCraft}!`;
+        return true;
+    } else {
+        lastResponse = `Missing ingredients for ${itemToCraft}. You need: ${recipe.join(', ')}.`;
+        return false;
+    }
+}
+
+function moveAntagonist() {
+    const locations = [
+        'dino.intro', 'dino.strange_clearing',
+        'past.intro', 'past.monastery', 'past.tavern',
+        'future.intro', 'future.cyber_market', 'future.tech_lab'
+    ];
+    antagonistLocation = locations[Math.floor(Math.random() * locations.length)];
+}
+
+function triggerParadoxEvent() {
+    if (paradoxScore > 20 && Math.random() < (paradoxScore / 200)) {
+        const events = [
+            "The sky momentarily turns a deep shade of violet.",
+            "You hear your own voice whispering from a corner, but no one is there.",
+            "Objects around you begin to float for a few seconds.",
+            "A sudden chill sweeps through the area, smelling of ozone.",
+            "The ground beneath you feels like liquid for a heartbeat."
+        ];
+        const event = events[Math.floor(Math.random() * events.length)];
+        lastResponse = (lastResponse ? lastResponse + " " : "") + "PARADOX EVENT: " + event;
+    }
+}
+
 function navigateToState(statePath) {
     const [period, state] = statePath.split('.');
     if (gameData[period] && gameData[period][state]) {
+        const prevState = gameState;
+
+        // Era transition logic
+        const prevPeriod = prevState.split('.')[0];
+        if (prevPeriod !== period && prevPeriod !== 'core' && period !== 'core' && gameState !== 'core.vortex') {
+            syncLevel = 0;
+            memory.push(statePath); // Store destination
+            navigateToState('core.vortex');
+            return;
+        }
+
         gameState = statePath;
         currentDialogue = null;
+        isNavigating = true;
 
         // Apply theme based on period
         const gameContainer = document.getElementById('game-container');
@@ -33,15 +114,33 @@ function navigateToState(statePath) {
             newState.onEnter();
         }
 
+        // State change guard: if onEnter triggered another navigation, stop here.
+        if (gameState !== statePath) return;
+
         if (newState.dialogue && !newState.options) {
             currentDialogue = newState.dialogue.start;
         }
 
-        // Future era specific logic: moving adds a bit of suspicion
+        // Era specific logic
         if (period === 'future' && state !== 'intro' && !state.includes('fail')) {
-            suspicion = Math.min(100, suspicion + 2);
+            suspicion = Math.min(100, suspicion + 5);
         }
 
+        if (period === 'dino' && state === 'tall_grass') {
+            if (!prevState.startsWith('dino.tall_grass')) {
+                noiseLevel = 0;
+            }
+        }
+
+        if (!state.includes('ending') && !state.includes('fail')) {
+            moveAntagonist();
+            triggerParadoxEvent();
+        }
+
+        updateStats();
+        updateInventory();
+        updateJournal();
+        updateMemory();
         updateStory();
     } else {
         console.error(`State not found: ${statePath}`);
@@ -60,30 +159,49 @@ function resetGame() {
     location.reload();
 }
 
-function updateParadoxScore() {
-    paradoxScoreDisplay.textContent = `Paradox Score: ${paradoxScore}`;
+function updateStats() {
+    paradoxScoreDisplay.textContent = `Paradox: ${paradoxScore}`;
+    suspicionDisplay.textContent = `Suspicion: ${suspicion}%`;
+
     const gameContainer = document.getElementById('game-container');
     if (paradoxScore >= 50) {
         gameContainer.classList.add('paradox-glitch');
     } else {
         gameContainer.classList.remove('paradox-glitch');
     }
-    checkGameOver();
-}
 
-function updateSuspicion() {
-    suspicionDisplay.textContent = `Suspicion: ${suspicion}%`;
+    statsExtra.innerHTML = '';
+    if (gameState.startsWith('dino.tall_grass')) {
+        statsExtra.textContent = `Noise Level: ${noiseLevel}/3`;
+    } else if (gameState.startsWith('core.vortex')) {
+        statsExtra.textContent = `Sync Level: ${syncLevel}%`;
+    } else if (suspicion > 50) {
+        statsExtra.textContent = `WARNING: Antagonist detected in ${antagonistLocation}`;
+        statsExtra.style.color = '#ff4d4d';
+    }
+
     checkGameOver();
 }
 
 function checkGameOver() {
-    if (paradoxScore >= 100) {
+    if (paradoxScore >= 100 && !gameState.includes('ending')) {
         navigateToState('core.paradox_ending');
     } else if (suspicion >= 100) {
-        // Find if we are already in an encounter or ending to avoid loop
         if (!gameState.includes('antagonist_encounter') && !gameState.includes('ending')) {
             navigateToState('future.antagonist_encounter');
         }
+    }
+}
+
+function updateInventory() {
+    const invDisplay = document.getElementById('inventory-list');
+    if (invDisplay) {
+        invDisplay.innerHTML = '';
+        inventory.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = item;
+            invDisplay.appendChild(li);
+        });
     }
 }
 
@@ -275,24 +393,45 @@ function processInput() {
     const input = userInput.value.toLowerCase().trim();
     if (!input) return;
 
+    isNavigating = false;
     const existingError = story.querySelector('.error-message');
     if (existingError) {
         existingError.remove();
     }
 
-    let handled = handleCommand(input);
-    if (!handled) handled = handleDialoguePuzzle(input);
-    if (!handled) handled = handleOption(input);
+    let handled = false;
+
+    // Check specific handlers in order
+    if (handleOption(input)) handled = true;
+    else if (handleCommand(input)) handled = true;
+    else if (handleDialoguePuzzle(input)) handled = true;
+    else if (input.startsWith('craft ')) {
+        handled = handleCrafting(input.replace('craft ', ''));
+    }
 
     if (!handled) {
         handleInvalidInput();
     } else {
+        // Log to chronicle safely
+        const logEntry = document.createElement('div');
+        const cmdSpan = document.createElement('strong');
+        cmdSpan.textContent = `> ${input}`;
+        logEntry.appendChild(cmdSpan);
+        logEntry.appendChild(document.createElement('br'));
+
+        const respSpan = document.createElement('span');
+        respSpan.textContent = lastResponse || '';
+        logEntry.appendChild(respSpan);
+
+        chronicleLog.prepend(logEntry);
+
         userInput.value = '';
-        updateParadoxScore();
-        updateSuspicion();
-        updateMemory();
-        updateJournal();
-        updateStory();
+        if (!isNavigating) {
+            updateStats();
+            updateInventory();
+            updateJournal();
+            updateStory();
+        }
     }
 }
 
