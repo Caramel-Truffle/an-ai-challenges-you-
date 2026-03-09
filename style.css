@@ -1,88 +1,154 @@
 body {
-    background-color: #1a1a1a;
+    background-color: #0d0d0d;
     color: #f2f2f2;
     font-family: 'Courier New', Courier, monospace;
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    min-height: 100vh;
     margin: 0;
+    padding: 20px;
+    box-sizing: border-box;
 }
 
 #game-container {
-    width: 80%;
-    max-width: 800px;
-    border: 2px solid #00ffff;
-    padding: 20px;
-    text-align: center;
-    box-shadow: 0 0 20px #00ffff;
+    width: 95%;
+    max-width: 900px;
+    border: 3px solid #00ffcc;
+    padding: 30px;
+    text-align: left;
+    box-shadow: 0 0 25px rgba(0, 255, 204, 0.4);
+    background-color: rgba(20, 20, 20, 0.95);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
 }
 
 #title {
-    font-size: 2.5em;
-    margin-bottom: 20px;
-    color: #00ffff;
+    font-size: 2.8em;
+    margin-bottom: 25px;
+    color: #00ffcc;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    text-align: center;
+    text-shadow: 0 0 10px #00ffcc;
 }
 
-#story {
-    font-size: 1.2em;
-    line-height: 1.6;
+#stats-panel {
+    display: flex;
+    justify-content: space-around;
+    border-bottom: 1px solid #333;
+    padding-bottom: 15px;
     margin-bottom: 20px;
 }
 
 #paradox-score {
     font-size: 1.1em;
-    margin-bottom: 15px;
     color: #ff4d4d;
+    font-weight: bold;
 }
 
 #suspicion-level {
     font-size: 1.1em;
-    margin-bottom: 15px;
     color: #ff9900;
+    font-weight: bold;
 }
 
-#memory {
+#stats-extra {
     font-size: 1.1em;
-    margin-bottom: 15px;
-    color: #ffff00;
+    color: #00ccff;
+    font-weight: bold;
 }
 
-#journal-display {
-    font-size: 1.1em;
-    margin-bottom: 15px;
-    color: #a1ffb3;
-    border: 1px solid #a1ffb3;
+#story {
+    font-size: 1.25em;
+    line-height: 1.6;
+    margin-bottom: 25px;
+    min-height: 150px;
+}
+
+#story ul {
+    list-style-type: none;
+    padding: 0;
+}
+
+#story li {
+    margin: 10px 0;
+}
+
+#story a {
+    color: #00ffcc;
+    text-decoration: none;
+    border: 1px solid #00ffcc;
+    padding: 5px 15px;
+    display: inline-block;
+    border-radius: 4px;
+    transition: 0.2s;
+}
+
+#story a:hover {
+    background-color: #00ffcc;
+    color: #0d0d0d;
+}
+
+#memory-container, #journal-container, #chronicle-container {
+    margin-top: 15px;
+    border: 1px solid #333;
     padding: 10px;
-    min-height: 50px;
+    border-radius: 4px;
+}
+
+#memory-container h3, #journal-container h3, #chronicle-container h3 {
+    margin: 0 0 10px 0;
+    font-size: 1em;
+    color: #888;
+    text-transform: uppercase;
+}
+
+#memory, #journal-display, #chronicle-log {
+    font-size: 0.95em;
+    color: #a1ffb3;
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+#chronicle-log {
+    color: #aaa;
+    font-style: italic;
 }
 
 #input-container {
     display: flex;
     justify-content: center;
+    margin-top: 30px;
 }
 
 #user-input {
-    width: 70%;
-    padding: 10px;
-    font-size: 1em;
-    border: 1px solid #00ffff;
-    background-color: #333;
+    width: 75%;
+    padding: 12px;
+    font-size: 1.1em;
+    border: 1px solid #00ffcc;
+    background-color: #1a1a1a;
     color: #f2f2f2;
+    border-radius: 4px 0 0 4px;
+    outline: none;
 }
 
 #submit-button {
-    padding: 10px 20px;
-    font-size: 1em;
-    border: 1px solid #00ffff;
-    background-color: #333;
-    color: #f2f2f2;
+    padding: 12px 25px;
+    font-size: 1.1em;
+    border: 1px solid #00ffcc;
+    border-left: none;
+    background-color: #1a1a1a;
+    color: #00ffcc;
     cursor: pointer;
+    border-radius: 0 4px 4px 0;
+    transition: 0.2s;
 }
 
 #submit-button:hover {
-    background-color: #00ffff;
-    color: #1a1a1a;
+    background-color: #00ffcc;
+    color: #0d0d0d;
 }
 
 .paradox-glitch {
@@ -100,29 +166,47 @@ body {
 
 .dino-theme {
     border-color: #4dff4d !important;
-    box-shadow: 0 0 20px #4dff4d !important;
+    box-shadow: 0 0 25px rgba(77, 255, 77, 0.4) !important;
 }
 
-.dino-theme #title {
+.dino-theme #title, .dino-theme #story a, .dino-theme #submit-button, .dino-theme #user-input {
     color: #4dff4d;
+    border-color: #4dff4d;
+}
+
+.dino-theme #submit-button:hover {
+    background-color: #4dff4d;
+    color: #0d0d0d;
 }
 
 .past-theme {
     border-color: #ffd700 !important;
-    box-shadow: 0 0 20px #ffd700 !important;
+    box-shadow: 0 0 25px rgba(255, 215, 0, 0.4) !important;
 }
 
-.past-theme #title {
+.past-theme #title, .past-theme #story a, .past-theme #submit-button, .past-theme #user-input {
     color: #ffd700;
+    border-color: #ffd700;
+}
+
+.past-theme #submit-button:hover {
+    background-color: #ffd700;
+    color: #0d0d0d;
 }
 
 .future-theme {
-    border-color: #00ffff !important;
-    box-shadow: 0 0 20px #00ffff !important;
+    border-color: #ff00ff !important; /* Cyberpunk Pink */
+    box-shadow: 0 0 25px rgba(255, 0, 255, 0.4) !important;
 }
 
-.future-theme #title {
-    color: #00ffff;
+.future-theme #title, .future-theme #story a, .future-theme #submit-button, .future-theme #user-input {
+    color: #ff00ff;
+    border-color: #ff00ff;
+}
+
+.future-theme #submit-button:hover {
+    background-color: #ff00ff;
+    color: #0d0d0d;
 }
 
 @keyframes shake {
