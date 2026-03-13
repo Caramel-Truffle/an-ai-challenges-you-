@@ -81,6 +81,19 @@ const gameData = {
             options: {
                 'reach the sphere': 'core.final_choice'
             }
+        },
+        vortex: {
+            text: 'You are suspended in a swirling tunnel of pure temporal energy. The eras are bleeding into one another here. You must stabilize your temporal signature to reach your destination.',
+            options: {
+                'sync': () => {
+                    syncLevel += 25;
+                    if (syncLevel >= 100) {
+                        lastResponse = "Temporal signature stabilized. Arriving at destination...";
+                        return pendingDestination;
+                    }
+                    return 'core.vortex';
+                }
+            }
         }
     },
     dino: {
@@ -101,9 +114,9 @@ const gameData = {
         tall_grass: {
             text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be careful. Do you move "forward", "left", or "right"? Or perhaps you should "listen" first?',
             options: {
-                'forward': 'dino.tall_grass_move',
-                'left': 'dino.tall_grass_move',
-                'right': 'dino.tall_grass_move',
+                'forward': () => { noiseLevel++; return noiseLevel > 3 ? 'dino.tall_grass_fail' : 'dino.tall_grass_move'; },
+                'left': () => { noiseLevel++; return noiseLevel > 3 ? 'dino.tall_grass_fail' : 'dino.tall_grass_move'; },
+                'right': () => { noiseLevel++; return noiseLevel > 3 ? 'dino.tall_grass_fail' : 'dino.tall_grass_move'; },
                 'leave': 'dino.intro'
             },
             onEnter: () => {
@@ -112,20 +125,12 @@ const gameData = {
                 }
             }
         },
-        predator_nearby: {
-            text: 'The rustling is much louder now. A low growl vibrates through the ground. You are very close to a predator. Which way now?',
-            options: {
-                'forward': 'dino.tall_grass_fail',
-                'left': 'dino.tall_grass_move',
-                'right': 'dino.tall_grass_move'
-            }
-        },
         tall_grass_move: {
-            text: 'You move through the grass. The rustling continues.',
+            text: 'You move through the grass. The rustling continues. You feel like you are being watched.',
             options: {
-                'forward': 'dino.tall_grass_move',
-                'left': 'dino.predator_nearby',
-                'right': 'dino.find_toy',
+                'forward': () => { noiseLevel++; return noiseLevel > 3 ? 'dino.tall_grass_fail' : 'dino.tall_grass_move'; },
+                'left': () => { noiseLevel++; return noiseLevel > 3 ? 'dino.tall_grass_fail' : 'dino.tall_grass_move'; },
+                'right': () => { noiseLevel++; return 'dino.find_toy'; },
                 'leave': 'dino.intro'
             }
         },
@@ -142,7 +147,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes("Elara's Locket")) {
+                if (!hasItem("Elara's Locket")) {
                     inventory.push("Elara's Locket");
                 }
                 if (!journal.includes('Found a silver locket with the name "Elara" in the prehistoric era.')) {
@@ -176,7 +181,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('Temporal Core (Dino)')) {
+                if (!hasItem('Temporal Core (Dino)')) {
                     inventory.push('Temporal Core (Dino)');
                 }
             }
@@ -238,7 +243,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('Ancient CPU')) {
+                if (!hasItem('Ancient CPU')) {
                     inventory.push('Ancient CPU');
                 }
             }
@@ -280,7 +285,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('dino-lure')) {
+                if (!hasItem('dino-lure')) {
                     inventory.push('dino-lure');
                 }
             }
@@ -306,7 +311,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                inventory = inventory.filter(item => item !== 'dino-lure');
+                removeItem('dino-lure');
             }
         },
         trex_fail: {
@@ -321,7 +326,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('sphere piece')) {
+                if (!hasItem('sphere piece')) {
                     inventory.push('sphere piece');
                 }
                 paradoxScore += 40;
@@ -342,7 +347,7 @@ const gameData = {
                 'leave': 'dino.swamp'
             },
             onEnter: () => {
-                if (!inventory.includes('Prehistoric Sap')) {
+                if (!hasItem('Prehistoric Sap')) {
                     inventory.push('Prehistoric Sap');
                 }
             }
@@ -360,7 +365,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('Pulsating Crystal')) {
+                if (!hasItem('Pulsating Crystal')) {
                     inventory.push('Pulsating Crystal');
                 }
             }
@@ -385,7 +390,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                inventory = inventory.filter(item => item !== 'explosive');
+                removeItem('explosive');
             }
         },
         chip_acquired: {
@@ -394,7 +399,7 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('alien data chip')) {
+                if (!hasItem('alien data chip')) {
                     inventory.push('alien data chip');
                 }
             }
@@ -407,8 +412,14 @@ const gameData = {
                 'blacksmith': 'past.blacksmith',
                 'alchemist': 'past.alchemist_shop',
                 'tavern': 'past.tavern',
-                'visit monastery': 'past.monastery',
+                'visit monastery': () => rumorsCollected.length >= 2 ? 'past.monastery' : 'past.monastery_locked',
                 'return to sphere': 'core.sphere'
+            }
+        },
+        monastery_locked: {
+            text: 'You try to approach the monastery, but the gates are closed and barred. You feel like you need more information about what is happening here before you can gain entry.',
+            options: {
+                'back': 'past.intro'
             }
         },
         monastery: {
@@ -482,7 +493,7 @@ const gameData = {
                 'leave': 'past.monastery'
             },
             onEnter: () => {
-                if (!inventory.includes('Temporal Core (Past)')) {
+                if (!hasItem('Temporal Core (Past)')) {
                     inventory.push('Temporal Core (Past)');
                 }
             }
@@ -517,7 +528,7 @@ const gameData = {
                 'leave': 'past.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('Pulsating Crystal')) {
+                if (!hasItem('Pulsating Crystal')) {
                     inventory.push('Pulsating Crystal');
                 }
             }
@@ -556,7 +567,7 @@ const gameData = {
                 'leave': 'past.alchemist_shop'
             },
             onEnter: () => {
-                if (!inventory.includes('Temporal Catalyst')) {
+                if (!hasItem('Temporal Catalyst')) {
                     inventory.push('Temporal Catalyst');
                 }
             }
@@ -574,14 +585,14 @@ const gameData = {
                 'leave': 'past.alchemist_shop'
             },
             onEnter: () => {
-                if (inventory.includes('Pulsating Crystal') && inventory.includes('temporal dust')) {
-                    inventory = inventory.filter(item => item !== 'Pulsating Crystal');
-                    inventory = inventory.filter(item => item !== 'temporal dust');
-                    if (!inventory.includes('Stabilizing Agent')) {
+                if (hasItem('Pulsating Crystal') && hasItem('temporal dust')) {
+                    removeItem('Pulsating Crystal');
+                    removeItem('temporal dust');
+                    if (!hasItem('Stabilizing Agent')) {
                         inventory.push('Stabilizing Agent');
                     }
                 } else {
-                    gameState = 'past.alchemist_synthesis_fail';
+                    navigateToState('past.alchemist_synthesis_fail');
                 }
             }
         },
@@ -604,7 +615,7 @@ const gameData = {
                 'leave': 'past.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('temporal dust')) {
+                if (!hasItem('temporal dust')) {
                     inventory.push('temporal dust');
                 }
             }
@@ -625,6 +636,18 @@ const gameData = {
         blacksmith_metal: {
             text: 'You ask the blacksmith about rare metals. He shows you a strange, intricate metal object with geometric patterns etched into its surface. "Found this in a crater," he says. "It\'s harder than any steel I\'ve ever seen, and it hums with a faint warmth. You can have it for a price."',
             options: {
+                'offer to help': {
+                    text: '"Help? Well, my fire is burning low. If you can find a way to make it hotter, I might give you a discount... or even the metal itself."',
+                    onChoose: () => {
+                        if (reputation >= 10) {
+                            lastResponse = "The blacksmith looks at you with respect. 'You have a good name around here. Take the metal, it's yours.'";
+                            if (!inventory.includes('ancient cpu')) inventory.push('ancient cpu');
+                        } else {
+                            lastResponse = "The blacksmith grunts. 'I don't know you well enough, stranger. Come back when you've made a name for yourself.'";
+                        }
+                    },
+                    nextState: 'past.blacksmith'
+                },
                 'buy cpu': 'past.buy_cpu',
                 'leave': 'past.intro'
             }
@@ -635,7 +658,7 @@ const gameData = {
                 'leave': 'past.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('ancient cpu')) {
+                if (!hasItem('ancient cpu')) {
                     inventory.push('ancient cpu');
                 }
                 paradoxScore += 20;
@@ -670,6 +693,14 @@ const gameData = {
         singer_dialogue: {
             text: 'You approach the singer. She smiles sadly. "Hello, stranger. Care to hear a song?"',
             options: {
+                'compliment her singing': {
+                    text: 'She blushes. "Thank you, kind traveler. It is rare to hear such kindness in these dark times. I have heard that the monks at the monastery are hiding something... something that hums like your sphere."',
+                    onChoose: () => {
+                        reputation += 15;
+                        if (!rumorsCollected.includes('singer')) rumorsCollected.push('singer');
+                    },
+                    nextState: 'past.tavern'
+                },
                 'yes': 'past.singer_song',
                 'no': 'past.tavern'
             }
@@ -714,6 +745,13 @@ const gameData = {
                 rumors: {
                     text: '"Rumors, eh? This tavern is full of \'em. But lately... there are whispers of a hooded figure, flitting through the shadows. Some say they\'re a ghost, others a sorcerer."',
                     options: {
+                        'ask about the monastery': {
+                            text: '"The monastery? Hmph. They keep to themselves. But I heard the blacksmith recently delivered a strange, heavy chest there. Said it was for someone named Thorne."',
+                            onChoose: () => {
+                                if (!rumorsCollected.includes('innkeeper')) rumorsCollected.push('innkeeper');
+                            },
+                            nextState: 'past.tavern'
+                        },
                         'tell me more': 'hooded_figure_indirect',
                         'that sounds dangerous': 'hooded_figure_indirect',
                         'leave': 'past.tavern'
@@ -866,7 +904,7 @@ const gameData = {
                 'leave': 'future.tech_lab'
             },
             onEnter: () => {
-                if (!inventory.includes('Sonic Resonator')) {
+                if (!hasItem('Sonic Resonator')) {
                     inventory.push('Sonic Resonator');
                 }
             }
@@ -877,7 +915,7 @@ const gameData = {
                 'leave': 'future.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('explosive')) {
+                if (!hasItem('explosive')) {
                     inventory.push('explosive');
                 }
             }
@@ -894,11 +932,11 @@ const gameData = {
                 'leave': 'future.intro'
             },
             onEnter: () => {
-                if (inventory.includes('ancient cpu') && inventory.includes('stabilizing agent') && inventory.includes('Prehistoric Sap')) {
-                    inventory = inventory.filter(item => item !== 'ancient cpu');
-                    inventory = inventory.filter(item => item !== 'stabilizing agent');
-                    inventory = inventory.filter(item => item !== 'Prehistoric Sap');
-                    if (!inventory.includes('temporal stabilizer')) {
+                if (hasItem('ancient cpu') && hasItem('stabilizing agent') && hasItem('Prehistoric Sap')) {
+                    removeItem('ancient cpu');
+                    removeItem('stabilizing agent');
+                    removeItem('Prehistoric Sap');
+                    if (!hasItem('temporal stabilizer')) {
                         inventory.push('temporal stabilizer');
                     }
                 } else {
@@ -929,7 +967,7 @@ const gameData = {
                 'leave': 'future.cyber_market'
             },
             onEnter: () => {
-                if (!inventory.includes('Stealth Decoy')) {
+                if (!hasItem('Stealth Decoy')) {
                     inventory.push('Stealth Decoy');
                 }
             }
@@ -940,14 +978,14 @@ const gameData = {
                 'leave': 'future.cyber_market'
             },
             onEnter: () => {
-                if (inventory.includes('ancient cpu')) {
-                    inventory = inventory.filter(item => item !== 'ancient cpu');
+                if (hasItem('ancient cpu')) {
+                    removeItem('ancient cpu');
                     if (!inventory.includes('data crystal')) {
                         inventory.push('data crystal');
                     }
                     paradoxScore += 20;
                 } else {
-                    gameState = 'future.buy_crystal_fail';
+                    navigateToState('future.buy_crystal_fail');
                 }
             }
         },
@@ -984,7 +1022,7 @@ const gameData = {
                 'leave': 'future.cyber_market'
             },
             onEnter: () => {
-                if (!inventory.includes('Stabilizing Agent')) {
+                if (!hasItem('Stabilizing Agent')) {
                     inventory.push('Stabilizing Agent');
                 }
             }
@@ -1012,7 +1050,7 @@ const gameData = {
                 'leave': 'future.cyber_market'
             },
             onEnter: () => {
-                if (!inventory.includes('data spike')) {
+                if (!hasItem('data spike')) {
                     inventory.push('data spike');
                 }
             }
@@ -1044,28 +1082,35 @@ const gameData = {
             options: {
                 'ask about sphere': 'future.ai_sphere',
                 'use data spike': () => {
-                    if (inventory.includes('data spike')) {
-                        return 'future.hacking_security_node_1';
+                    if (hasItem('data spike')) {
+                        return 'future.hacking_gate_1';
                     }
                     return 'future.ai_tower_no_spike';
                 },
                 'leave': 'future.leave'
             }
         },
-        hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
+        hacking_gate_1: {
+            text: 'Hacking Gate 1: Sequence completion. Clue: "2, 3, 5, 7, 11, 13, ..."',
             options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+                '17': 'future.hacking_gate_2',
+                '15': 'future.hacking_fail_node',
+                '19': 'future.hacking_fail_node'
             }
         },
-        hacking_security_node_2: {
-            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
+        hacking_gate_2: {
+            text: 'Hacking Gate 2: Logic deduction. Clue: "If all Zops are Gleps, and some Gleps are Flips, are some Zops necessarily Flips?"',
             options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+                'yes': 'future.hacking_fail_node',
+                'no': 'future.hacking_gate_3'
+            }
+        },
+        hacking_gate_3: {
+            text: 'Hacking Gate 3: Mathematical constant. Clue: "The Golden Ratio to three decimal places (1.XXX)."',
+            options: {
+                '1.618': 'future.hacking_success_puzzle',
+                '1.414': 'future.hacking_fail_node',
+                '3.141': 'future.hacking_fail_node'
             }
         },
         hacking_fail_node: {
@@ -1100,7 +1145,7 @@ const gameData = {
                 'leave': 'future.leave'
             },
             onEnter: () => {
-                inventory = inventory.filter(item => item !== 'data spike');
+                removeItem('data spike');
             }
         },
         ai_core_puzzle: {
@@ -1109,7 +1154,7 @@ const gameData = {
                 'leave': 'future.leave'
             },
             onEnter: () => {
-                if (!inventory.includes('Temporal Core (Future)')) {
+                if (!hasItem('Temporal Core (Future)')) {
                     inventory.push('Temporal Core (Future)');
                 }
                 paradoxScore += 50;
@@ -1132,7 +1177,7 @@ const gameData = {
                 'leave': 'future.leave'
             },
             onEnter: () => {
-                inventory = inventory.filter(item => item !== 'data spike');
+                removeItem('data spike');
                 paradoxScore += 10;
             }
         },
@@ -1148,7 +1193,7 @@ const gameData = {
                 'leave': 'future.leave'
             },
             onEnter: () => {
-                if (!inventory.includes('temporal key')) {
+                if (!hasItem('temporal key')) {
                     inventory.push('temporal key');
                 }
                 paradoxScore += 50;
