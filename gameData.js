@@ -3,8 +3,29 @@ const gameData = {
         start: {
             text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
             options: {
-                'touch sphere': 'core.sphere',
-                'look around': 'core.room'
+                'touch sphere': () => {
+                    if (memory.includes('calibrated')) return 'core.sphere';
+                    return 'core.initialization_required';
+                },
+                'look around': 'core.room',
+                'inspect pedestal': 'core.initialization'
+            }
+        },
+        initialization_required: {
+            text: 'You touch the sphere, but it remains dormant. A holographic interface flickers: "Calibration required. Please use the pedestal interface to synchronize temporal frequencies."',
+            options: {
+                'back': 'core.start'
+            }
+        },
+        initialization: {
+            text: 'The pedestal contains a series of dials and sliders. You need to "calibrate chronos" to proceed.',
+            options: {
+                'calibrate chronos': () => {
+                    memory.push('calibrated');
+                    lastResponse = "Chronos Sphere calibrated. Temporal navigation enabled.";
+                    return 'core.sphere';
+                },
+                'back': 'core.start'
             }
         },
         room: {
@@ -16,9 +37,32 @@ const gameData = {
         sphere: {
             text: 'As you touch the sphere, your vision blurs. You feel a disorienting pull, and the world around you dissolves into a vortex of light and color. You have activated the Chronos Sphere. Where will you go? (dino/past/future)',
             options: {
-                'dino': 'dino.intro',
-                'past': 'past.intro',
-                'future': 'future.intro'
+                'dino': () => {
+                    pendingDestination = 'dino.intro';
+                    return 'core.vortex';
+                },
+                'past': () => {
+                    pendingDestination = 'past.intro';
+                    return 'core.vortex';
+                },
+                'future': () => {
+                    pendingDestination = 'future.intro';
+                    return 'core.vortex';
+                }
+            }
+        },
+        vortex: {
+            text: 'You are suspended in the temporal vortex. Shifting eras swirl around you. You must "sync" with your destination to emerge safely.',
+            options: {
+                'sync': () => {
+                    syncLevel += 50;
+                    if (syncLevel >= 100) {
+                        syncLevel = 0;
+                        return pendingDestination;
+                    }
+                    lastResponse = `Synchronization at ${syncLevel}%. Keep going.`;
+                    return 'core.vortex';
+                }
             }
         },
         end: {
@@ -65,21 +109,45 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards. The rift is unstable! You need some "temporal dust" to mend the leaking chronons.',
             options: {
-                'move forward': 'core.rift_2'
+                'stabilize rift': () => {
+                    if (hasItem('temporal dust')) {
+                        removeItem('temporal dust');
+                        return 'core.rift_2';
+                    }
+                    return 'core.rift_fail';
+                }
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'The scene shifts. A Tyrannosaurus Rex wanders through a medieval marketplace. The temporal bleeding is getting worse. You need something to anchor the biology of the eras—perhaps some "Prehistoric Sap"?',
             options: {
-                'move forward': 'core.rift_3'
+                'stabilize rift': () => {
+                    if (hasItem('Prehistoric Sap')) {
+                        removeItem('Prehistoric Sap');
+                        return 'core.rift_3';
+                    }
+                    return 'core.rift_fail';
+                }
             }
         },
         rift_3: {
-            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
+            text: 'You reach the future city, now reclaimed by the jungle. The Chronos Sphere sits at the center, pulsating frantically. One last push to stabilize the tech. Use a "data spike" to override the sphere\'s feedback loop!',
             options: {
-                'reach the sphere': 'core.final_choice'
+                'stabilize rift': () => {
+                    if (hasItem('data spike')) {
+                        removeItem('data spike');
+                        return 'core.final_choice';
+                    }
+                    return 'core.rift_fail';
+                }
+            }
+        },
+        rift_fail: {
+            text: 'The rift collapses under its own weight. Reality shatters.',
+            options: {
+                'start over': 'core.start'
             }
         }
     },
@@ -127,6 +195,12 @@ const gameData = {
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                noiseLevel++;
+                if (noiseLevel > 3) {
+                    navigateToState('dino.tall_grass_fail');
+                }
             }
         },
         find_toy: {
@@ -407,8 +481,19 @@ const gameData = {
                 'blacksmith': 'past.blacksmith',
                 'alchemist': 'past.alchemist_shop',
                 'tavern': 'past.tavern',
-                'visit monastery': 'past.monastery',
+                'visit monastery': () => {
+                    const requiredRumors = ['singer', 'innkeeper'];
+                    const hasRumors = requiredRumors.every(r => rumorsCollected.includes(r));
+                    if (hasRumors) return 'past.monastery';
+                    return 'past.monastery_locked';
+                },
                 'return to sphere': 'core.sphere'
+            }
+        },
+        monastery_locked: {
+            text: 'You try to approach the monastery, but the guards at the gate block your way. "The monastery is closed to outsiders," one grunts. "Unless you have a very good reason to be here, move along." You feel like you need to gather more information or rumors from the town to find a way in.',
+            options: {
+                'return to market': 'past.intro'
             }
         },
         monastery: {
@@ -439,13 +524,16 @@ const gameData = {
             }
         },
         hidden_chamber: {
-            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne".',
+            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne". On the desk, a notebook is open to a page with a single number circled: 1.618, labeled "The Temporal Constant".',
             options: {
                 'leave': 'past.monastery'
             },
             onEnter: () => {
                 if (!journal.includes("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.")) {
                     journal.push("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.");
+                }
+                if (!journal.includes('Found the Temporal Constant (1.618) in Dr. Thorne\'s hidden study.')) {
+                    journal.push('Found the Temporal Constant (1.618) in Dr. Thorne\'s hidden study.');
                 }
             }
         },
@@ -678,6 +766,11 @@ const gameData = {
             text: 'The singer plays a beautiful, haunting melody. The song tells the story of a knight who fell in love with a mysterious woman who could travel through time. The woman eventually left him, and the knight was heartbroken. The singer tells you that the knight is one of the men gambling in the corner.',
             options: {
                 'leave': 'past.tavern'
+            },
+            onEnter: () => {
+                if (!rumorsCollected.includes('singer')) {
+                    rumorsCollected.push('singer');
+                }
             }
         },
         knights_dialogue: {
@@ -744,6 +837,9 @@ const gameData = {
                     onEnter: () => {
                         if (!memory.includes('innkeeper_clue')) {
                             memory.push('innkeeper_clue');
+                        }
+                        if (!rumorsCollected.includes('innkeeper')) {
+                            rumorsCollected.push('innkeeper');
                         }
                     },
                     nextState: 'past.tavern'
@@ -1053,19 +1149,27 @@ const gameData = {
             }
         },
         hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
-            options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+            text: 'Hacking Security Node 1: Entry level encryption. Enter the next prime number after 13.',
+            puzzle: {
+                answer: '17',
+                successResponse: 'Node 1 bypassed.',
+                nextState: 'future.hacking_security_node_2'
             }
         },
         hacking_security_node_2: {
-            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
-            options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+            text: 'Hacking Security Node 2: System level encryption. Enter the next Fibonacci number: 1, 1, 2, 3, 5...',
+            puzzle: {
+                answer: '8',
+                successResponse: 'Node 2 bypassed.',
+                nextState: 'future.hacking_security_node_3'
+            }
+        },
+        hacking_security_node_3: {
+            text: 'Hacking Security Node 3: Core level encryption. Enter the value of the "Temporal Constant" found in Dr. Thorne\'s study.',
+            puzzle: {
+                answer: '1.618',
+                successResponse: 'Node 3 bypassed. Core access granted.',
+                nextState: 'future.hacking_success_puzzle'
             }
         },
         hacking_fail_node: {
