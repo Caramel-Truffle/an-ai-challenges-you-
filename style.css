@@ -1,60 +1,117 @@
 body {
-    background-color: #1a1a1a;
+    background-color: #0d0d0d;
     color: #f2f2f2;
     font-family: 'Courier New', Courier, monospace;
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    min-height: 100vh;
     margin: 0;
 }
 
 #game-container {
-    width: 80%;
-    max-width: 800px;
-    border: 2px solid #00ffff;
+    width: 95%;
+    max-width: 1000px;
+    border: 2px solid #00ffcc;
     padding: 20px;
     text-align: center;
-    box-shadow: 0 0 20px #00ffff;
+    box-shadow: 0 0 20px #00ffcc;
+    background-color: rgba(13, 13, 13, 0.9);
 }
 
 #title {
     font-size: 2.5em;
     margin-bottom: 20px;
-    color: #00ffff;
+    color: #00ffcc;
+    text-shadow: 0 0 10px #00ffcc;
 }
 
-#story {
-    font-size: 1.2em;
-    line-height: 1.6;
+#stats-panel {
+    display: flex;
+    justify-content: space-around;
+    border-bottom: 1px solid #333;
+    padding-bottom: 15px;
     margin-bottom: 20px;
 }
 
 #paradox-score {
     font-size: 1.1em;
-    margin-bottom: 15px;
     color: #ff4d4d;
 }
 
 #suspicion-level {
     font-size: 1.1em;
-    margin-bottom: 15px;
     color: #ff9900;
 }
 
-#memory {
+#stats-extra {
     font-size: 1.1em;
-    margin-bottom: 15px;
-    color: #ffff00;
+    color: #00ffcc;
 }
 
-#journal-display {
+#main-content {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+#story-section {
+    flex: 2;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+#story {
     font-size: 1.1em;
-    margin-bottom: 15px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    min-height: 300px;
+}
+
+#sidebar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    text-align: left;
+    border-left: 1px solid #333;
+    padding-left: 15px;
+}
+
+#sidebar h3 {
+    font-size: 1em;
+    margin: 0 0 5px 0;
+    color: #00ffcc;
+    border-bottom: 1px solid #00ffcc;
+}
+
+#inventory-display, #memory, #journal-display {
+    font-size: 0.9em;
     color: #a1ffb3;
-    border: 1px solid #a1ffb3;
-    padding: 10px;
-    min-height: 50px;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+#chronicle-container {
+    text-align: left;
+    border-top: 1px solid #333;
+    padding-top: 15px;
+}
+
+#chronicle-container h3 {
+    font-size: 1em;
+    margin: 0 0 5px 0;
+    color: #00ffcc;
+}
+
+#chronicle-log {
+    font-size: 0.8em;
+    color: #888;
+    height: 100px;
+    overflow-y: auto;
+    border: 1px solid #222;
+    padding: 5px;
 }
 
 #input-container {
@@ -63,26 +120,44 @@ body {
 }
 
 #user-input {
-    width: 70%;
+    flex-grow: 1;
     padding: 10px;
     font-size: 1em;
-    border: 1px solid #00ffff;
-    background-color: #333;
+    border: 1px solid #00ffcc;
+    background-color: #1a1a1a;
     color: #f2f2f2;
 }
 
 #submit-button {
     padding: 10px 20px;
     font-size: 1em;
-    border: 1px solid #00ffff;
-    background-color: #333;
+    border: 1px solid #00ffcc;
+    background-color: #1a1a1a;
     color: #f2f2f2;
     cursor: pointer;
 }
 
 #submit-button:hover {
-    background-color: #00ffff;
-    color: #1a1a1a;
+    background-color: #00ffcc;
+    color: #0d0d0d;
+}
+
+ul {
+    list-style-type: none;
+    padding: 0;
+}
+
+li {
+    margin-bottom: 5px;
+}
+
+a {
+    color: #00ffcc;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
 }
 
 .paradox-glitch {
@@ -103,8 +178,12 @@ body {
     box-shadow: 0 0 20px #4dff4d !important;
 }
 
-.dino-theme #title {
+.dino-theme #title, .dino-theme #sidebar h3, .dino-theme #chronicle-container h3 {
     color: #4dff4d;
+}
+
+.dino-theme #user-input, .dino-theme #submit-button {
+    border-color: #4dff4d;
 }
 
 .past-theme {
@@ -112,17 +191,25 @@ body {
     box-shadow: 0 0 20px #ffd700 !important;
 }
 
-.past-theme #title {
+.past-theme #title, .past-theme #sidebar h3, .past-theme #chronicle-container h3 {
     color: #ffd700;
 }
 
-.future-theme {
-    border-color: #00ffff !important;
-    box-shadow: 0 0 20px #00ffff !important;
+.past-theme #user-input, .past-theme #submit-button {
+    border-color: #ffd700;
 }
 
-.future-theme #title {
-    color: #00ffff;
+.future-theme {
+    border-color: #ff00ff !important;
+    box-shadow: 0 0 20px #ff00ff !important;
+}
+
+.future-theme #title, .future-theme #sidebar h3, .future-theme #chronicle-container h3 {
+    color: #ff00ff;
+}
+
+.future-theme #user-input, .future-theme #submit-button {
+    border-color: #ff00ff;
 }
 
 @keyframes shake {
