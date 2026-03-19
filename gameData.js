@@ -67,19 +67,60 @@ const gameData = {
         rift_1: {
             text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
             options: {
-                'move forward': 'core.rift_2'
+                'move forward': 'core.rift_2',
+                'stabilize rift': () => {
+                    if (removeItem('temporal dust')) {
+                        lastResponse = "You use the dust to temporarily patch the bleeding edges of reality.";
+                        return 'core.rift_1';
+                    }
+                    lastResponse = "You need temporal dust to stabilize this section.";
+                    return 'core.rift_1';
+                }
             }
         },
         rift_2: {
             text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
             options: {
-                'move forward': 'core.rift_3'
+                'move forward': 'core.rift_3',
+                'calm dinosaur': () => {
+                    if (removeItem('Prehistoric Sap')) {
+                        lastResponse = "The scent of the prehistoric sap distracts the T-Rex, allowing you to pass safely.";
+                        return 'core.rift_2';
+                    }
+                    lastResponse = "You need Prehistoric Sap to distract the creature.";
+                    return 'core.rift_2';
+                }
             }
         },
         rift_3: {
             text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
             options: {
-                'reach the sphere': 'core.final_choice'
+                'reach the sphere': 'core.final_choice',
+                'disrupt drones': () => {
+                    if (removeItem('data spike')) {
+                        lastResponse = "You jam the drones' communication. The path is clear.";
+                        return 'core.rift_3';
+                    }
+                    lastResponse = "You need a data spike to disable the security network.";
+                    return 'core.rift_3';
+                }
+            }
+        },
+        vortex: {
+            text: 'You are suspended in a swirling tunnel of chronons. The eras are bleeding into one another. You must synchronize your temporal signature to proceed.',
+            options: {
+                'sync': () => {
+                    const syncLevel = (window.syncLevel || 0) + 50;
+                    window.syncLevel = syncLevel;
+                    if (syncLevel >= 100) {
+                        window.syncLevel = 0;
+                        const dest = window.pendingDestination;
+                        window.pendingDestination = null;
+                        return dest;
+                    }
+                    lastResponse = "Synchronization in progress... 50%";
+                    return 'core.vortex';
+                }
             }
         }
     },
@@ -95,6 +136,15 @@ const gameData = {
                 'blocked cave': 'dino.blocked_cave',
                 'ancient ruins': 'dino.ancient_ruins',
                 'enter tall grass': 'dino.tall_grass',
+                'take fern': () => {
+                    if (!hasItem('Prehistoric Fern')) {
+                        inventory.push('Prehistoric Fern');
+                        lastResponse = "You collect a specimen of a prehistoric fern. Its leaves are thick and waxy.";
+                    } else {
+                        lastResponse = "You already have a fern specimen.";
+                    }
+                    return 'dino.intro';
+                },
                 'return to sphere': 'core.sphere'
             }
         },
@@ -110,6 +160,9 @@ const gameData = {
                 if (!journal.includes('Lost in the tall grass. Something is stalking me.')) {
                     journal.push('Lost in the tall grass. Something is stalking me.');
                 }
+                if (!gameState.startsWith('dino.tall_grass')) {
+                    window.noiseLevel = 0;
+                }
             }
         },
         predator_nearby: {
@@ -123,7 +176,12 @@ const gameData = {
         tall_grass_move: {
             text: 'You move through the grass. The rustling continues.',
             options: {
-                'forward': 'dino.tall_grass_move',
+                'forward': () => {
+                    window.noiseLevel = (window.noiseLevel || 0) + 1;
+                    if (window.noiseLevel > 3) return 'dino.tall_grass_fail';
+                    lastResponse = `You move quietly. Noise level: ${window.noiseLevel}/4`;
+                    return 'dino.tall_grass_move';
+                },
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
@@ -407,7 +465,16 @@ const gameData = {
                 'blacksmith': 'past.blacksmith',
                 'alchemist': 'past.alchemist_shop',
                 'tavern': 'past.tavern',
-                'visit monastery': 'past.monastery',
+                'visit monastery': () => {
+                    const infoCount = journal.filter(j =>
+                        j.toLowerCase().includes('rumor') ||
+                        j.toLowerCase().includes('password') ||
+                        j.toLowerCase().includes('clue')
+                    ).length;
+                    if (infoCount >= 2) return 'past.monastery';
+                    lastResponse = "The path to the monastery is heavily guarded. You need more local information to blend in and pass.";
+                    return 'past.intro';
+                },
                 'return to sphere': 'core.sphere'
             }
         },
@@ -439,13 +506,13 @@ const gameData = {
             }
         },
         hidden_chamber: {
-            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne".',
+            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne". You see some scribbled notes about a "Temporal Constant" being 1.618.',
             options: {
                 'leave': 'past.monastery'
             },
             onEnter: () => {
-                if (!journal.includes("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.")) {
-                    journal.push("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.");
+                if (!journal.includes("Discovered Dr. Thorne's study. He was trying to save his daughter. The Temporal Constant is 1.618.")) {
+                    journal.push("Discovered Dr. Thorne's study. He was trying to save his daughter. The Temporal Constant is 1.618.");
                 }
             }
         },
@@ -528,6 +595,16 @@ const gameData = {
                 'ask about sphere': 'past.alchemist_sphere',
                 'ask for a challenge': 'past.alchemist_riddle',
                 'ask about synthesis': 'past.alchemist_synthesis',
+                'trade ancient cpu': () => {
+                    if (removeItem('ancient cpu')) {
+                        inventory.push('temporal dust');
+                        inventory.push('temporal dust');
+                        lastResponse = "The alchemist's eyes light up as he sees the CPU. 'Extraordinary!' He hands you two pouches of temporal dust in return.";
+                        return 'past.alchemist_shop';
+                    }
+                    lastResponse = "You don't have an ancient cpu to trade.";
+                    return 'past.alchemist_shop';
+                },
                 'say "Aurum"': () => {
                     if (memory.includes('alchemist_password')) {
                         return 'past.alchemist_secret';
@@ -645,6 +722,14 @@ const gameData = {
             text: 'You enter the tavern. It is a noisy, crowded place. A woman with a lute is singing a sad song about a lost love. A group of knights is gambling at a corner table. The innkeeper, a large, jolly man, is cleaning a mug behind the bar. You also see a strange, hooded figure sitting in a dark corner, and a mysterious stranger sipping ale by the fire.',
             options: {
                 'talk to singer': 'past.singer_dialogue',
+                'compliment singer': () => {
+                    window.reputation = (window.reputation || 0) + 15;
+                    lastResponse = "You give the singer a genuine compliment. She beams, and the tavern-goers nod in approval. Reputation increased!";
+                    if (!journal.includes("Gained a rumor: The singer knows of a secret library.")) {
+                        journal.push("Gained a rumor: The singer knows of a secret library.");
+                    }
+                    return 'past.tavern';
+                },
                 'talk to knights': 'past.knights_dialogue',
                 'talk to innkeeper': 'past.innkeeper_dialogue',
                 'talk to hooded figure': 'past.antagonist_encounter',
@@ -1053,19 +1138,21 @@ const gameData = {
             }
         },
         hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
-            options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 20. It is the next prime after 13."',
+            puzzle: {
+                answer: '17',
+                successResponse: 'Encryption level 1 bypassed.',
+                nextState: 'future.hacking_security_node_2',
+                onFail: () => { suspicion += 10; }
             }
         },
         hacking_security_node_2: {
             text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
-            options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+            puzzle: {
+                answer: '8',
+                successResponse: 'Encryption level 2 bypassed.',
+                nextState: 'future.hacking_puzzle',
+                onFail: () => { suspicion += 10; }
             }
         },
         hacking_fail_node: {
@@ -1084,12 +1171,12 @@ const gameData = {
             }
         },
         hacking_puzzle: {
-            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the correct three-symbol sequence. The terminal provides a clue: "The first is the largest prime under 10, the second is the square of the first prime, and the third is a triangle number whose digits sum to 3." A keypad shows symbols for numbers 1 through 9.',
-            options: {
-                '345': 'future.hacking_failure',
-                '246': 'future.hacking_failure',
-                '793': 'future.hacking_success_puzzle',
-                '541': 'future.hacking_failure'
+            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the Temporal Constant. A fragment of text in Thorne\'s study mentioned it.',
+            puzzle: {
+                answer: '1.618',
+                successResponse: 'Firewall collapsed. Core access granted.',
+                nextState: 'future.hacking_success_puzzle',
+                onFail: () => { suspicion += 20; }
             }
         },
         hacking_success_puzzle: {
