@@ -4,7 +4,30 @@ const gameData = {
             text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
             options: {
                 'touch sphere': 'core.sphere',
+                'inspect pedestal': 'core.initialization',
                 'look around': 'core.room'
+            }
+        },
+        initialization: {
+            text: 'The pedestal is etched with intricate, shifting runes. A small interface panel flickers with a prompt: "TEMPORAL CALIBRATION REQUIRED". Below it, a single command is highlighted: "calibrate chronos".',
+            options: {
+                'calibrate chronos': 'core.sphere',
+                'back': 'core.start'
+            }
+        },
+        vortex: {
+            text: 'You are suspended in a swirling tunnel of light and sound. The boundaries between eras are thin here. You must stabilize your temporal signature to proceed. Use the "sync" command to align your consciousness.',
+            options: {
+                'sync': () => {
+                    window.syncLevel += 50;
+                    if (window.syncLevel >= 100) {
+                        window.syncLevel = 0;
+                        const dest = window.pendingDestination;
+                        window.pendingDestination = null;
+                        return dest;
+                    }
+                    return 'core.vortex';
+                }
             }
         },
         room: {
@@ -65,15 +88,27 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus. The rift is unstable.',
             options: {
-                'move forward': 'core.rift_2'
+                'stabilize rift': () => {
+                    if (hasItem('temporal dust')) {
+                        removeItem('temporal dust');
+                        return 'core.rift_2';
+                    }
+                    return 'core.paradox_ending';
+                }
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance. The air is thick with ozone.',
             options: {
-                'move forward': 'core.rift_3'
+                'stabilize rift': () => {
+                    if (hasItem('Prehistoric Sap')) {
+                        removeItem('Prehistoric Sap');
+                        return 'core.rift_3';
+                    }
+                    return 'core.paradox_ending';
+                }
             }
         },
         rift_3: {
@@ -107,6 +142,10 @@ const gameData = {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
+                if (window.previousState !== 'dino.tall_grass_move' && window.previousState !== 'dino.predator_nearby') {
+                    window.noiseLevel = 0;
+                }
+                window.previousState = 'dino.tall_grass';
                 if (!journal.includes('Lost in the tall grass. Something is stalking me.')) {
                     journal.push('Lost in the tall grass. Something is stalking me.');
                 }
@@ -118,7 +157,8 @@ const gameData = {
                 'forward': 'dino.tall_grass_fail',
                 'left': 'dino.tall_grass_move',
                 'right': 'dino.tall_grass_move'
-            }
+            },
+            onEnter: () => { window.previousState = 'dino.predator_nearby'; }
         },
         tall_grass_move: {
             text: 'You move through the grass. The rustling continues.',
@@ -127,12 +167,22 @@ const gameData = {
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                window.previousState = 'dino.tall_grass_move';
+                window.noiseLevel++;
+                if (window.noiseLevel > 3) {
+                    navigateToState('dino.tall_grass_fail');
+                }
             }
         },
         find_toy: {
             text: 'You emerge into a small, sunlit patch in the grass. There, half-buried in the soil, is a small, tarnished silver locket. It seems entirely out of place in this prehistoric world. You open it and see a holographic photo of a young girl.',
             options: {
-                'take locket': 'dino.locket_acquired',
+                'take locket': () => {
+                    if (hasItem("Elara's Locket")) return 'dino.intro';
+                    return 'dino.locket_acquired';
+                },
                 'leave': 'dino.intro'
             }
         },
@@ -418,6 +468,18 @@ const gameData = {
                 'visit library': 'past.library',
                 'examine stone door': 'past.stone_door',
                 'leave': 'past.intro'
+            },
+            onEnter: () => {
+                const clues = journal.filter(j => j.toLowerCase().includes('rumor') || j.toLowerCase().includes('password') || j.toLowerCase().includes('clue')).length;
+                if (clues < 2) {
+                    navigateToState('past.monastery_locked');
+                }
+            }
+        },
+        monastery_locked: {
+            text: 'The monk at the gate blocks your way. "You lack the local knowledge to be trusted within these walls, stranger. Seek wisdom in the marketplace first."',
+            options: {
+                'back': 'past.intro'
             }
         },
         stone_door: {
@@ -599,14 +661,30 @@ const gameData = {
             }
         },
         alchemist_riddle_success: {
-            text: 'The alchemist\'s eyes twinkle. "Correct! You are wise beyond your years. For your troubles, take this." He hands you a pouch of shimmering dust. "This is Temporal Dust. It can mend small paradoxes." You thank him and leave.',
+            text: 'The alchemist\'s eyes twinkle. "Correct! You are wise beyond your years. For your troubles, take this." He hands you two pouches of shimmering dust. "This is Temporal Dust. It can mend small paradoxes."',
             options: {
+                'trade ancient cpu': () => {
+                    if (hasItem('ancient cpu')) {
+                        inventory.push('temporal dust');
+                        inventory.push('temporal dust');
+                        removeItem('ancient cpu');
+                        window.reputation += 10;
+                        return 'past.intro';
+                    }
+                    return 'past.alchemist_no_cpu';
+                },
                 'leave': 'past.intro'
             },
             onEnter: () => {
                 if (!inventory.includes('temporal dust')) {
                     inventory.push('temporal dust');
                 }
+            }
+        },
+        alchemist_no_cpu: {
+            text: '"You have nothing to trade, traveler. But your wisdom is still appreciated."',
+            options: {
+                'back': 'past.intro'
             }
         },
         alchemist_sphere: {
@@ -677,6 +755,10 @@ const gameData = {
         singer_song: {
             text: 'The singer plays a beautiful, haunting melody. The song tells the story of a knight who fell in love with a mysterious woman who could travel through time. The woman eventually left him, and the knight was heartbroken. The singer tells you that the knight is one of the men gambling in the corner.',
             options: {
+                'compliment singer': () => {
+                    window.reputation += 15;
+                    return 'past.tavern';
+                },
                 'leave': 'past.tavern'
             }
         },
@@ -1053,19 +1135,19 @@ const gameData = {
             }
         },
         hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
-            options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 15 and 20 whose digits sum to 8."',
+            puzzle: {
+                answer: 17,
+                successResponse: 'Encryption bypassed. Accessing system level...',
+                nextState: 'future.hacking_security_node_2'
             }
         },
         hacking_security_node_2: {
             text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
-            options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+            puzzle: {
+                answer: 8,
+                successResponse: 'System level access granted. Accessing AI Tower Logical Security Node...',
+                nextState: 'future.hacking_puzzle'
             }
         },
         hacking_fail_node: {
@@ -1084,12 +1166,11 @@ const gameData = {
             }
         },
         hacking_puzzle: {
-            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the correct three-symbol sequence. The terminal provides a clue: "The first is the largest prime under 10, the second is the square of the first prime, and the third is a triangle number whose digits sum to 3." A keypad shows symbols for numbers 1 through 9.',
-            options: {
-                '345': 'future.hacking_failure',
-                '246': 'future.hacking_failure',
-                '793': 'future.hacking_success_puzzle',
-                '541': 'future.hacking_failure'
+            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the correct three-symbol sequence. The terminal provides a clue: "The first is the largest prime under 10, the second is the square of the second prime, and the third is a triangle number whose digits sum to 3." A keypad shows symbols for numbers 1 through 9.',
+            puzzle: {
+                answer: 793,
+                successResponse: 'Firewall collapsed. AI core systems accessed.',
+                nextState: 'future.hacking_success_puzzle'
             }
         },
         hacking_success_puzzle: {
