@@ -1,22 +1,58 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>The Chronos Sphere</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Chronos Sphere - AI Challenge Overhaul</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
+        <div id="sidebar-left" class="panel">
+            <h2>Inventory</h2>
+            <div id="inventory-display">
+                <ul id="inventory-list"></ul>
+            </div>
+            <h2>Journal</h2>
+            <div id="journal-display"></div>
         </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
+
+        <div id="main-content">
+            <h1 id="title">The Chronos Sphere</h1>
+            <div id="story-container">
+                <div id="story">
+                    <p>Initializing temporal uplink...</p>
+                </div>
+            </div>
+            <div id="input-container">
+                <div id="input-prefix">></div>
+                <input type="text" id="user-input" placeholder="Enter command..." autofocus>
+                <button id="submit-button">EXECUTE</button>
+            </div>
+            <div id="chronicle-container" class="panel">
+                <h3>Chronicle Log</h3>
+                <div id="chronicle-log"></div>
+            </div>
+        </div>
+
+        <div id="sidebar-right" class="panel">
+            <h2>Temporal Status</h2>
+            <div id="stats-panel">
+                <div class="stat-item">
+                    <label>Paradox Score</label>
+                    <div id="paradox-score">0</div>
+                </div>
+                <div class="stat-item">
+                    <label>Suspicion Level</label>
+                    <div id="suspicion-level">0%</div>
+                </div>
+                <div id="stats-extra">
+                    <!-- Era specific stats like Reputation or Noise go here -->
+                </div>
+            </div>
+            <h2>Memory Echoes</h2>
+            <div id="memory"></div>
         </div>
     </div>
     <script src="gameData.js"></script>
