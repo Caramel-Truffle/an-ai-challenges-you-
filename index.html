@@ -1,24 +1,65 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
-    <link rel="stylesheet" type="text/css" href="style.css">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
+        <h1 id="title">THE CHRONOS SPHERE</h1>
+
+        <div id="main-grid">
+            <!-- Left Sidebar: Progress & Lore -->
+            <aside id="sidebar-left">
+                <div class="panel-header">INVENTORY</div>
+                <div id="inventory-display" class="scroll-panel">
+                    <!-- Inventory list will be populated here -->
+                </div>
+                <div class="panel-header">JOURNAL</div>
+                <div id="journal-display" class="scroll-panel">
+                    <!-- Journal list will be populated here -->
+                </div>
+            </aside>
+
+            <!-- Center Column: Core Gameplay -->
+            <main id="center-column">
+                <div id="story-container" class="scroll-panel">
+                    <div id="story"></div>
+                </div>
+
+                <div id="chronicle-header" class="panel-header">CHRONICLE LOG</div>
+                <div id="chronicle-log" class="scroll-panel"></div>
+
+                <div id="input-container">
+                    <span id="prompt-symbol">></span>
+                    <input type="text" id="user-input" placeholder="ENTER COMMAND..." autofocus>
+                    <button id="submit-button">EXECUTE</button>
+                </div>
+            </main>
+
+            <!-- Right Sidebar: Metrics -->
+            <aside id="sidebar-right">
+                <div class="panel-header">SYSTEM STATUS</div>
+                <div id="stats-panel">
+                    <div class="stat-item">
+                        <span class="stat-label">PARADOX SCORE</span>
+                        <div id="paradox-score" class="stat-value">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">SUSPICION LEVEL</span>
+                        <div id="suspicion-level" class="stat-value">0%</div>
+                    </div>
+                    <div id="stats-extra">
+                        <!-- Contextual stats like Noise, Sync, Reputation will go here -->
+                    </div>
+                </div>
+            </aside>
         </div>
     </div>
+
     <script src="gameData.js"></script>
     <script src="script.js"></script>
 </body>
