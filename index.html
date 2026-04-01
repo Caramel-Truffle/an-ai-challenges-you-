@@ -1,24 +1,75 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
-    <link rel="stylesheet" type="text/css" href="style.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
-        </div>
+        <header>
+            <h1 id="title">The Chronos Sphere</h1>
+        </header>
+
+        <main id="game-grid">
+            <!-- Sidebar Left: Progress and Lore -->
+            <aside id="sidebar-left">
+                <section id="inventory-section">
+                    <h2>Inventory</h2>
+                    <div id="inventory-display">
+                        <ul id="inventory-list"></ul>
+                    </div>
+                </section>
+                <section id="journal-section">
+                    <h2>Journal</h2>
+                    <div id="journal-display">
+                        <ul id="journal-list"></ul>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- Center: Narrative and Input -->
+            <article id="main-story">
+                <div id="story">
+                    <!-- Dynamic content loaded here -->
+                </div>
+                <div id="input-container">
+                    <div id="input-wrapper">
+                        <span id="prompt-symbol">></span>
+                        <input type="text" id="user-input" placeholder="Type command..." autofocus>
+                    </div>
+                    <button id="submit-button">Execute</button>
+                </div>
+            </article>
+
+            <!-- Sidebar Right: Stats and Logs -->
+            <aside id="stats-panel">
+                <section id="metrics">
+                    <h2>Terminal Stats</h2>
+                    <div class="stat-item" id="stat-paradox">
+                        <span class="stat-label">Paradox:</span>
+                        <span id="paradox-score">0</span>
+                    </div>
+                    <div class="stat-item" id="stat-suspicion">
+                        <span class="stat-label">Suspicion:</span>
+                        <span id="suspicion-level">0%</span>
+                    </div>
+                    <div id="stats-extra">
+                        <!-- Dynamic stats like Reputation or Noise show up here -->
+                    </div>
+                </section>
+
+                <section id="log-section">
+                    <h2>Chronicle Log</h2>
+                    <div id="chronicle-log">
+                        <!-- Action history appears here -->
+                    </div>
+                </section>
+            </aside>
+        </main>
     </div>
+
     <script src="gameData.js"></script>
     <script src="script.js"></script>
 </body>
