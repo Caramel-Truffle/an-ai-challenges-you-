@@ -1,10 +1,22 @@
 const gameData = {
     core: {
         start: {
-            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
+            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes: "He lies..."',
             options: {
+                'inspect pedestal': 'core.initialization',
                 'touch sphere': 'core.sphere',
                 'look around': 'core.room'
+            }
+        },
+        initialization: {
+            text: 'The pedestal contains a small terminal. It demands a 4-digit calibration sequence. A small inscription reads: "The ratio of a circle\'s circumference to its diameter, approximated."',
+            puzzle: {
+                answer: '3141',
+                successResponse: 'Calibration successful. The Sphere pulses with a steady, rhythmic light.',
+                onSuccess: () => {
+                    if (!inventory.includes('temporal key')) inventory.push('temporal key');
+                },
+                nextState: 'core.sphere'
             }
         },
         room: {
@@ -52,10 +64,13 @@ const gameData = {
             }
         },
         final_choice: {
-            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand the antagonist\'s motivations. They are not a monster, but a desperate parent trying to save their child. You have a choice: use the cores to stabilize the timeline and escape, or use them to help the antagonist save their daughter, risking a paradox of unknown proportions.',
+            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand Dr. Thorne\'s motivations. He is not a monster, but a desperate parent. You have a choice: use the cores to stabilize the timeline and escape, or use them to help him save Elara, risking reality itself.',
             options: {
-                'escape': 'core.true_ending',
-                'help the antagonist': 'core.sacrifice_ending'
+                'escape': () => {
+                    if (inventory.includes('temporal stabilizer')) return 'core.master_of_time_ending';
+                    return 'core.true_ending';
+                },
+                'help Thorne': 'core.sacrifice_ending'
             }
         },
         sacrifice_ending: {
@@ -65,21 +80,56 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards. A robotic drone hums overhead. The instability is palpable. You need something to anchor the physical reality.',
             options: {
-                'move forward': 'core.rift_2'
+                'move forward': () => {
+                    if (!inventory.includes('Prehistoric Sap')) {
+                        paradoxScore += 35;
+                        lastResponse = "Without an anchor, the jump strains reality. Paradox increases!";
+                    }
+                    return 'core.rift_2';
+                }
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'The scene shifts. You are in the medieval marketplace, but cobblestones are overgrown with prehistoric moss. A T-Rex wanders through the stalls. The temporal pressure is crushing your mind. You need to mend the paradoxes.',
             options: {
-                'move forward': 'core.rift_3'
+                'move forward': () => {
+                    if (!inventory.includes('temporal dust')) {
+                        paradoxScore += 35;
+                        lastResponse = "The unfiltered temporal pressure ravages your mind. Paradox increases!";
+                    }
+                    return 'core.rift_3';
+                }
             }
         },
         rift_3: {
-            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
+            text: 'Finally, you reach the future city. Neon towers are being reclaimed by the jungle. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic rhythm. You need a final stabilizer to reach it safely.',
             options: {
-                'reach the sphere': 'core.final_choice'
+                'reach the sphere': () => {
+                    if (!inventory.includes('Stabilizing Agent') && !inventory.includes('temporal stabilizer')) {
+                        paradoxScore += 35;
+                        lastResponse = "The raw energy of the sphere burns. Paradox increases!";
+                    }
+                    return 'core.final_choice';
+                }
+            }
+        },
+        vortex: {
+            text: 'You are suspended in a swirling vortex of temporal energy. The colors of every era bleed into each other. You must synchronize your frequency to escape to your destination.',
+            options: {
+                'sync': () => {
+                    window.syncLevel += 25;
+                    if (window.syncLevel >= 100) {
+                        const dest = window.pendingDestination || 'core.start';
+                        window.pendingDestination = null;
+                        window.syncLevel = 0;
+                        lastResponse = "Synchronization complete. You arrive at your destination.";
+                        return dest;
+                    }
+                    lastResponse = "You focus on stabilizing your temporal signature.";
+                    return 'core.vortex';
+                }
             }
         }
     },
@@ -99,11 +149,23 @@ const gameData = {
             }
         },
         tall_grass: {
-            text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be careful. Do you move "forward", "left", or "right"? Or perhaps you should "listen" first?',
+            text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be careful. Every move makes noise. Do you move "forward", "left", or "right"? Or perhaps you should "listen" first?',
             options: {
-                'forward': 'dino.tall_grass_move',
-                'left': 'dino.tall_grass_move',
-                'right': 'dino.tall_grass_move',
+                'forward': () => {
+                    window.noiseLevel++;
+                    if (window.noiseLevel > 3) return 'dino.tall_grass_fail';
+                    return 'dino.tall_grass_move';
+                },
+                'left': () => {
+                    window.noiseLevel++;
+                    if (window.noiseLevel > 3) return 'dino.tall_grass_fail';
+                    return 'dino.tall_grass_move';
+                },
+                'right': () => {
+                    window.noiseLevel++;
+                    if (window.noiseLevel > 3) return 'dino.tall_grass_fail';
+                    return 'dino.tall_grass_move';
+                },
                 'leave': 'dino.intro'
             },
             onEnter: () => {
@@ -113,19 +175,39 @@ const gameData = {
             }
         },
         predator_nearby: {
-            text: 'The rustling is much louder now. A low growl vibrates through the ground. You are very close to a predator. Which way now?',
+            text: 'The rustling is much louder now. A low growl vibrates through the ground. You are very close to a predator. You need to be extremely quiet. Which way now?',
             options: {
                 'forward': 'dino.tall_grass_fail',
-                'left': 'dino.tall_grass_move',
-                'right': 'dino.tall_grass_move'
+                'left': () => {
+                    window.noiseLevel++;
+                    if (window.noiseLevel > 3) return 'dino.tall_grass_fail';
+                    return 'dino.tall_grass_move';
+                },
+                'right': () => {
+                    window.noiseLevel++;
+                    if (window.noiseLevel > 3) return 'dino.tall_grass_fail';
+                    return 'dino.tall_grass_move';
+                }
             }
         },
         tall_grass_move: {
-            text: 'You move through the grass. The rustling continues.',
+            text: 'You move through the grass. The rustling continues. You need to find an exit or a path.',
             options: {
-                'forward': 'dino.tall_grass_move',
-                'left': 'dino.predator_nearby',
-                'right': 'dino.find_toy',
+                'forward': () => {
+                    window.noiseLevel++;
+                    if (window.noiseLevel > 3) return 'dino.tall_grass_fail';
+                    return 'dino.tall_grass_move';
+                },
+                'left': () => {
+                    window.noiseLevel++;
+                    if (window.noiseLevel > 3) return 'dino.tall_grass_fail';
+                    return 'dino.predator_nearby';
+                },
+                'right': () => {
+                    window.noiseLevel++;
+                    if (window.noiseLevel > 3) return 'dino.tall_grass_fail';
+                    return 'dino.find_toy';
+                },
                 'leave': 'dino.intro'
             }
         },
@@ -334,6 +416,11 @@ const gameData = {
                 'swim': 'dino.swim_fail',
                 'collect prehistoric sap': 'dino.collect_sap',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                if (!journal.includes('The swamp hides a Pulsating Crystal and glowing Prehistoric Sap.')) {
+                    journal.push('The swamp hides a Pulsating Crystal and glowing Prehistoric Sap.');
+                }
             }
         },
         collect_sap: {
@@ -618,14 +705,23 @@ const gameData = {
         blacksmith: {
             text: 'You enter the blacksmith\'s forge. The air is hot and filled with the sound of hammering. The blacksmith is a large, muscular man. "What do you want?" he grunts.',
             options: {
-                'ask about metal': 'past.blacksmith_metal',
+                'ask about metal': () => {
+                    if (window.reputation >= 10) return 'past.blacksmith_metal_success';
+                    return 'past.blacksmith_metal_fail';
+                },
                 'leave': 'past.intro'
             }
         },
-        blacksmith_metal: {
-            text: 'You ask the blacksmith about rare metals. He shows you a strange, intricate metal object with geometric patterns etched into its surface. "Found this in a crater," he says. "It\'s harder than any steel I\'ve ever seen, and it hums with a faint warmth. You can have it for a price."',
+        blacksmith_metal_success: {
+            text: 'The blacksmith eyes you with respect. "I like your spirit, traveler. I found this in a crater. It\'s harder than any steel I\'ve ever seen, and it hums with a faint warmth. You can have it for a price."',
             options: {
                 'buy cpu': 'past.buy_cpu',
+                'leave': 'past.intro'
+            }
+        },
+        blacksmith_metal_fail: {
+            text: 'The blacksmith grunts. "I don\'t sell my best wares to just anyone. Come back when you\'ve made a name for yourself in this town."',
+            options: {
                 'leave': 'past.intro'
             }
         },
@@ -635,8 +731,8 @@ const gameData = {
                 'leave': 'past.intro'
             },
             onEnter: () => {
-                if (!inventory.includes('ancient cpu')) {
-                    inventory.push('ancient cpu');
+                if (!inventory.includes('Ancient CPU')) {
+                    inventory.push('Ancient CPU');
                 }
                 paradoxScore += 20;
             }
@@ -671,6 +767,11 @@ const gameData = {
             text: 'You approach the singer. She smiles sadly. "Hello, stranger. Care to hear a song?"',
             options: {
                 'yes': 'past.singer_song',
+                'compliment her voice': () => {
+                    window.reputation += 15;
+                    lastResponse = "The singer blushes. 'You are too kind, traveler. It is good to be appreciated.' Your reputation has increased.";
+                    return 'past.singer_dialogue';
+                },
                 'no': 'past.tavern'
             }
         },
@@ -1053,19 +1154,19 @@ const gameData = {
             }
         },
         hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
-            options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+            text: 'Hacking Security Node 1: Entry level encryption. Access the terminal and solve the sequence: 2, 3, 5, 7, ...',
+            puzzle: {
+                answer: '11',
+                successResponse: 'Sequence correct. Accessing system level...',
+                nextState: 'future.hacking_security_node_2'
             }
         },
         hacking_security_node_2: {
-            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
-            options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+            text: 'Hacking Security Node 2: System level encryption. Solve the sequence: 1, 4, 9, 16, 25, ...',
+            puzzle: {
+                answer: '36',
+                successResponse: 'Sequence correct. Accessing core level...',
+                nextState: 'future.hacking_puzzle'
             }
         },
         hacking_fail_node: {
@@ -1084,12 +1185,11 @@ const gameData = {
             }
         },
         hacking_puzzle: {
-            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the correct three-symbol sequence. The terminal provides a clue: "The first is the largest prime under 10, the second is the square of the first prime, and the third is a triangle number whose digits sum to 3." A keypad shows symbols for numbers 1 through 9.',
-            options: {
-                '345': 'future.hacking_failure',
-                '246': 'future.hacking_failure',
-                '793': 'future.hacking_success_puzzle',
-                '541': 'future.hacking_failure'
+            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. Enter the final verification code: "The largest prime under 10, followed by the triangle number 21, followed by the square of 3."',
+            puzzle: {
+                answer: '7219',
+                successResponse: 'Firewall collapsed. Security bypassed.',
+                nextState: 'future.hacking_success_puzzle'
             }
         },
         hacking_success_puzzle: {
@@ -1185,13 +1285,13 @@ const gameData = {
             }
         },
         archive_search_self: {
-            text: 'You search for your own name. The terminal returns a log file. It seems to be a record of your own journey through time, but it also contains a personal log from the antagonist. It reads: "I saw them again today. They are so close to the truth. But they don\'t understand. I\'m not trying to destroy the timeline. I\'m trying to save it. I\'m trying to save her. I have to stop them. For her." The log is dated three days from now. You have gained a crucial insight into the antagonist\'s motives.',
+            text: 'You search for your own name. The terminal returns a log file. It seems to be a record of your own journey through time, but it also contains a personal log from the antagonist. It reads: "I saw them again today. They are so close to the truth. But they don\'t understand. I\'m not trying to destroy the timeline. I\'m trying to save it. I\'m trying to save her - my daughter, Elara. I have to stop them. For her." The log is dated three days from now. You have gained a crucial insight into Dr. Thorne\'s motives.',
             options: {
                 'leave': 'future.data_archives'
             },
             onEnter: () => {
-                if (!memory.includes('antagonist motive')) {
-                    memory.push('antagonist motive');
+                if (!journal.includes("Dr. Aris Thorne's motive is to save his daughter, Elara, who was lost in a temporal accident.")) {
+                    journal.push("Dr. Aris Thorne's motive is to save his daughter, Elara, who was lost in a temporal accident.");
                 }
             }
         }
