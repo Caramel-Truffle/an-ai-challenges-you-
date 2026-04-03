@@ -10,25 +10,46 @@ let gameState = 'core.start';
 let inventory = [];
 let paradoxScore = 0;
 let suspicion = 0;
-let memory = [];
 let journal = [];
+let memory = [];
 let lastResponse = null;
 let currentDialogue = null;
 
+// New state variables
+let syncLevel = 100;
+let noiseLevel = 0;
+let reputation = 0;
+let chronicleLog = [];
+
+let pendingDestination = null;
+
 function navigateToState(statePath) {
-    const [period, state] = statePath.split('.');
-    if (gameData[period] && gameData[period][state]) {
+    const [newPeriod, newStateName] = statePath.split('.');
+    const currentPeriod = gameState.split('.')[0];
+
+    // Era transition logic
+    if (currentPeriod !== 'core' && newPeriod !== 'core' && newPeriod !== currentPeriod && gameState !== 'core.vortex') {
+        pendingDestination = statePath;
+        syncLevel = 0;
+        navigateToState('core.vortex');
+        return;
+    }
+
+    if (gameData[newPeriod] && gameData[newPeriod][newStateName]) {
         gameState = statePath;
         currentDialogue = null;
+
+        // Reset noise when leaving tall grass
+        if (!statePath.startsWith('dino.tall_grass')) noiseLevel = 0;
 
         // Apply theme based on period
         const gameContainer = document.getElementById('game-container');
         gameContainer.classList.remove('dino-theme', 'past-theme', 'future-theme');
-        if (period === 'dino') gameContainer.classList.add('dino-theme');
-        else if (period === 'past') gameContainer.classList.add('past-theme');
-        else if (period === 'future') gameContainer.classList.add('future-theme');
+        if (newPeriod === 'dino') gameContainer.classList.add('dino-theme');
+        else if (newPeriod === 'past') gameContainer.classList.add('past-theme');
+        else if (newPeriod === 'future') gameContainer.classList.add('future-theme');
 
-        const newState = gameData[period][state];
+        const newState = gameData[newPeriod][newStateName];
         if (newState.onEnter) {
             newState.onEnter();
         }
@@ -37,12 +58,13 @@ function navigateToState(statePath) {
             currentDialogue = newState.dialogue.start;
         }
 
-        // Future era specific logic: moving adds a bit of suspicion
-        if (period === 'future' && state !== 'intro' && !state.includes('fail')) {
-            suspicion = Math.min(100, suspicion + 2);
+        // Future era specific logic
+        if (newPeriod === 'future' && newStateName !== 'intro' && !newStateName.includes('fail')) {
+            suspicion = Math.min(100, suspicion + 5);
         }
 
         updateStory();
+        updateUI();
     } else {
         console.error(`State not found: ${statePath}`);
     }
@@ -60,19 +82,69 @@ function resetGame() {
     location.reload();
 }
 
-function updateParadoxScore() {
+function updateUI() {
+    // Basic stats
     paradoxScoreDisplay.textContent = `Paradox Score: ${paradoxScore}`;
-    const gameContainer = document.getElementById('game-container');
-    if (paradoxScore >= 50) {
-        gameContainer.classList.add('paradox-glitch');
-    } else {
-        gameContainer.classList.remove('paradox-glitch');
-    }
-    checkGameOver();
-}
-
-function updateSuspicion() {
     suspicionDisplay.textContent = `Suspicion: ${suspicion}%`;
+
+    const gameContainer = document.getElementById('game-container');
+    if (paradoxScore >= 50) gameContainer.classList.add('paradox-glitch');
+    else gameContainer.classList.remove('paradox-glitch');
+
+    // Contextual stats
+    const statsExtra = document.getElementById('stats-extra');
+    statsExtra.innerHTML = '';
+    if (gameState.startsWith('past')) {
+        const repDiv = document.createElement('div');
+        repDiv.className = 'metric-item';
+        repDiv.textContent = `Reputation: ${reputation}`;
+        statsExtra.appendChild(repDiv);
+    } else if (gameState.startsWith('dino.tall_grass')) {
+        const noiseDiv = document.createElement('div');
+        noiseDiv.className = 'metric-item';
+        noiseDiv.textContent = `Noise Level: ${noiseLevel}`;
+        statsExtra.appendChild(noiseDiv);
+    } else if (gameState === 'core.vortex') {
+        const syncDiv = document.createElement('div');
+        syncDiv.className = 'metric-item';
+        syncDiv.textContent = `Sync: ${syncLevel}%`;
+        statsExtra.appendChild(syncDiv);
+    }
+
+    // Inventory
+    const inventoryDisplay = document.getElementById('inventory-display');
+    inventoryDisplay.innerHTML = '';
+    if (inventory.length > 0) {
+        const ul = document.createElement('ul');
+        inventory.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = `> ${item}`;
+            ul.appendChild(li);
+        });
+        inventoryDisplay.appendChild(ul);
+    }
+
+    // Journal
+    journalDisplay.innerHTML = '';
+    if (journal.length > 0) {
+        const ul = document.createElement('ul');
+        journal.forEach(entry => {
+            const li = document.createElement('li');
+            li.textContent = entry;
+            ul.appendChild(li);
+        });
+        journalDisplay.appendChild(ul);
+    }
+
+    // Chronicle Log
+    const logDisplay = document.getElementById('chronicle-log');
+    logDisplay.innerHTML = '';
+    chronicleLog.slice(-5).forEach(log => {
+        const p = document.createElement('p');
+        p.textContent = log;
+        logDisplay.appendChild(p);
+    });
+
     checkGameOver();
 }
 
@@ -80,36 +152,9 @@ function checkGameOver() {
     if (paradoxScore >= 100) {
         navigateToState('core.paradox_ending');
     } else if (suspicion >= 100) {
-        // Find if we are already in an encounter or ending to avoid loop
         if (!gameState.includes('antagonist_encounter') && !gameState.includes('ending')) {
-            navigateToState('future.antagonist_encounter');
+            navigateToState('core.antagonist_wins_ending');
         }
-    }
-}
-
-function updateJournal() {
-    journalDisplay.innerHTML = '';
-    if (journal.length > 0) {
-        const journalList = document.createElement('ul');
-        journal.forEach(item => {
-            const journalItem = document.createElement('li');
-            journalItem.textContent = item;
-            journalList.appendChild(journalItem);
-        });
-        journalDisplay.appendChild(journalList);
-    }
-}
-
-function updateMemory() {
-    memoryDisplay.innerHTML = '';
-    if (memory.length > 0) {
-        const memoryList = document.createElement('ul');
-        memory.forEach(item => {
-            const memoryItem = document.createElement('li');
-            memoryItem.textContent = item;
-            memoryList.appendChild(memoryItem);
-        });
-        memoryDisplay.appendChild(memoryList);
     }
 }
 
@@ -185,18 +230,19 @@ function handleOption(input) {
 
     const options = currentState.options;
     if (options) {
-        // Case-insensitive lookup
         const optionKey = Object.keys(options).find(key => key.toLowerCase() === input);
         if (optionKey) {
-            const choice = options[optionKey];
+            let choice = options[optionKey];
             if (choice === 'start' || choice === 'core.start') {
                 resetGame();
             } else {
-                let nextState = choice;
-                if (typeof nextState === 'function') {
-                    nextState = nextState();
+                if (typeof choice === 'function') {
+                    choice = choice();
                 }
-                navigateToState(nextState);
+
+                if (typeof choice === 'string') {
+                    navigateToState(choice);
+                }
             }
             return true;
         }
@@ -287,11 +333,15 @@ function processInput() {
     if (!handled) {
         handleInvalidInput();
     } else {
+        // Log to chronicle
+        if (lastResponse) {
+            chronicleLog.push(`> ${input}: ${lastResponse.substring(0, 30)}...`);
+        } else {
+            chronicleLog.push(`> ${input}`);
+        }
+
         userInput.value = '';
-        updateParadoxScore();
-        updateSuspicion();
-        updateMemory();
-        updateJournal();
+        updateUI();
         updateStory();
     }
 }
@@ -302,6 +352,9 @@ function updateStory() {
     if (lastResponse) {
         const p = document.createElement('p');
         p.classList.add('dialogue-response');
+        p.style.color = 'var(--dim-text)';
+        p.style.fontStyle = 'italic';
+        p.style.marginBottom = '15px';
         p.textContent = lastResponse;
         story.appendChild(p);
         lastResponse = null;

@@ -21,6 +21,25 @@ const gameData = {
                 'future': 'future.intro'
             }
         },
+        vortex: {
+            text: 'You are suspended in a swirling tunnel of chronons. The pressure is immense, and your temporal signature is fluctuating wildly. You must synchronize your frequency to the destination era before the paradox consumes you.',
+            options: {
+                'synchronize': () => {
+                    syncLevel += 25;
+                    if (syncLevel >= 100) {
+                        lastResponse = "Synchronization complete. Arriving at destination...";
+                        return pendingDestination;
+                    }
+                    lastResponse = "Adjusting temporal phase...";
+                    return 'core.vortex';
+                },
+                'brace for impact': () => {
+                    paradoxScore += 10;
+                    lastResponse = "You brace yourself against the temporal winds, but the strain on your body is significant.";
+                    return 'core.vortex';
+                }
+            }
+        },
         end: {
             text: 'You insert the key into the pedestal. The Chronos Sphere flares with a brilliant light, and the room dissolves around you. You have escaped. Congratulations!',
             options: {
@@ -46,16 +65,25 @@ const gameData = {
             }
         },
         antagonist_wins_ending: {
-            text: 'You are trapped in a timeless void, a prison of the antagonist\'s making. You have failed. The antagonist has won. Their plan to reshape the past is now unopposed. You can only watch as the timeline is rewritten, your own existence fading into nothingness.',
+            text: 'A localized temporal bubble collapses around you. Dr. Aris Thorne stands over you, his eyes filled with a mixture of regret and determination. "You wouldn\'t understand," he whispers. "I have to do this. For Elara." The Chronos Sphere flares with an blinding light, and you are cast into the timeless void, a prisoner of a rewritten past.',
             options: {
                 'start over': 'core.start'
             }
         },
         final_choice: {
-            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand the antagonist\'s motivations. They are not a monster, but a desperate parent trying to save their child. You have a choice: use the cores to stabilize the timeline and escape, or use them to help the antagonist save their daughter, risking a paradox of unknown proportions.',
+            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand the antagonist\'s motivations. Dr. Aris Thorne is not a monster, but a desperate parent trying to save Elara. You have a choice: use the cores to stabilize the timeline and escape, or use them to help the antagonist save his daughter, risking a paradox of unknown proportions.',
             options: {
                 'escape': 'core.true_ending',
-                'help the antagonist': 'core.sacrifice_ending'
+                'help the antagonist': 'core.sacrifice_ending',
+                'the master\'s path': () => {
+                    const hasKnowledge = journal.some(j => j.includes('Elara') && j.includes('Thorne'));
+                    const lowParadox = paradoxScore < 50;
+                    if (hasKnowledge && lowParadox && inventory.includes("Elara's Locket")) {
+                        return 'core.master_of_time_ending';
+                    }
+                    lastResponse = "You lack the specific conditions or items to achieve the perfect resolution.";
+                    return 'core.final_choice';
+                }
             }
         },
         sacrifice_ending: {
@@ -65,21 +93,59 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus. The temporal winds are tearing at the reality here.',
             options: {
-                'move forward': 'core.rift_2'
+                'stabilize with prehistoric sap': () => {
+                    if (inventory.includes('Prehistoric Sap')) {
+                        inventory = inventory.filter(item => item !== 'Prehistoric Sap');
+                        lastResponse = "The glowing sap coats the rift, sealing the temporal leakage. The world stabilizes slightly.";
+                        return 'core.rift_2';
+                    }
+                    lastResponse = "You don't have anything to seal this prehistoric leakage.";
+                    return 'core.rift_1';
+                },
+                'move forward': () => {
+                    paradoxScore += 30;
+                    lastResponse = "You force your way through the unstable rift. The strain on reality is immense.";
+                    return 'core.rift_2';
+                }
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike. The anomaly here is centered on the knight\'s data spike.',
             options: {
-                'move forward': 'core.rift_3'
+                'stabilize with temporal dust': () => {
+                    if (inventory.includes('temporal dust')) {
+                        inventory = inventory.filter(item => item !== 'temporal dust');
+                        lastResponse = "The shimmering dust neutralizes the data spike's erratic energy. The marketplace stops flickering.";
+                        return 'core.rift_3';
+                    }
+                    lastResponse = "You lack the means to neutralize the magical-technological interference.";
+                    return 'core.rift_2';
+                },
+                'move forward': () => {
+                    paradoxScore += 30;
+                    lastResponse = "You ignore the instability and push on. Cracks begin to appear in the very air around you.";
+                    return 'core.rift_3';
+                }
             }
         },
         rift_3: {
-            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
+            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm. You need to anchor it to the timeline.',
             options: {
-                'reach the sphere': 'core.final_choice'
+                'use elara\'s locket': () => {
+                    if (inventory.includes("Elara's Locket")) {
+                        lastResponse = "The locket resonates with the sphere. A image of Elara flickers briefly, and the sphere's pulse slows to a steady, calm rhythm. The anchor is set.";
+                        return 'core.final_choice';
+                    }
+                    lastResponse = "You have no emotional anchor to stabilize the core of the sphere.";
+                    return 'core.rift_3';
+                },
+                'reach the sphere': () => {
+                    paradoxScore += 30;
+                    lastResponse = "You lunge for the sphere, barely keeping your form as reality shatters around you.";
+                    return 'core.final_choice';
+                }
             }
         }
     },
@@ -99,11 +165,26 @@ const gameData = {
             }
         },
         tall_grass: {
-            text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be careful. Do you move "forward", "left", or "right"? Or perhaps you should "listen" first?',
+            text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be extremely quiet. Moving too fast will alert whatever is stalking you. Do you move "forward", "left", or "right"? (Tip: use "LISTEN" to gauge proximity)',
             options: {
-                'forward': 'dino.tall_grass_move',
-                'left': 'dino.tall_grass_move',
-                'right': 'dino.tall_grass_move',
+                'forward': () => {
+                    noiseLevel += 1;
+                    if (noiseLevel > 3) return 'dino.tall_grass_fail';
+                    lastResponse = "You creep forward through the dense vegetation.";
+                    return 'dino.tall_grass_move';
+                },
+                'left': () => {
+                    noiseLevel += 1;
+                    if (noiseLevel > 3) return 'dino.tall_grass_fail';
+                    lastResponse = "You sidestep left, keeping low to the ground.";
+                    return 'dino.tall_grass_move';
+                },
+                'right': () => {
+                    noiseLevel += 1;
+                    if (noiseLevel > 3) return 'dino.tall_grass_fail';
+                    lastResponse = "You push right through the crackling ferns.";
+                    return 'dino.tall_grass_move';
+                },
                 'leave': 'dino.intro'
             },
             onEnter: () => {
@@ -113,17 +194,25 @@ const gameData = {
             }
         },
         predator_nearby: {
-            text: 'The rustling is much louder now. A low growl vibrates through the ground. You are very close to a predator. Which way now?',
+            text: 'The rustling is much louder now. A low growl vibrates through the ground. You are very close to a predator. Every move counts.',
             options: {
-                'forward': 'dino.tall_grass_fail',
+                'forward': () => {
+                    noiseLevel += 1;
+                    if (noiseLevel > 2) return 'dino.tall_grass_fail';
+                    return 'dino.tall_grass_move';
+                },
                 'left': 'dino.tall_grass_move',
                 'right': 'dino.tall_grass_move'
             }
         },
         tall_grass_move: {
-            text: 'You move through the grass. The rustling continues.',
+            text: 'The grass continues to wave and snap around you. You can barely see a few feet ahead.',
             options: {
-                'forward': 'dino.tall_grass_move',
+                'forward': () => {
+                    noiseLevel += 1;
+                    if (noiseLevel > 3) return 'dino.tall_grass_fail';
+                    return 'dino.tall_grass_move';
+                },
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
@@ -414,7 +503,13 @@ const gameData = {
         monastery: {
             text: 'You leave the bustling marketplace and follow a winding path up a hill to a secluded monastery. The monks are known for their wisdom and their collection of rare artifacts. An elderly monk greets you at the gate. You notice a heavy, sealed stone door at the back of the courtyard, pulsing with a faint, low frequency.',
             options: {
-                'ask about artifacts': 'past.monastery_artifacts',
+                'ask about artifacts': () => {
+                    if (reputation < 5) {
+                        lastResponse = "The monk looks at you with distrust. \"I do not speak of our treasures to strangers of ill-repute.\"";
+                        return 'past.monastery';
+                    }
+                    return 'past.monastery_artifacts';
+                },
                 'visit library': 'past.library',
                 'examine stone door': 'past.stone_door',
                 'leave': 'past.intro'
@@ -439,13 +534,14 @@ const gameData = {
             }
         },
         hidden_chamber: {
-            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne".',
+            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne". You discover notes about his daughter, Elara.',
             options: {
                 'leave': 'past.monastery'
             },
             onEnter: () => {
-                if (!journal.includes("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.")) {
-                    journal.push("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.");
+                const entry = "The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.";
+                if (!journal.includes(entry)) {
+                    journal.push(entry);
                 }
             }
         },
@@ -671,6 +767,11 @@ const gameData = {
             text: 'You approach the singer. She smiles sadly. "Hello, stranger. Care to hear a song?"',
             options: {
                 'yes': 'past.singer_song',
+                'compliment her': () => {
+                    reputation += 10;
+                    lastResponse = "She blushes slightly. \"Thank you, kind traveler. It is rare to find such appreciation these days.\"";
+                    return 'past.singer_song';
+                },
                 'no': 'past.tavern'
             }
         },
@@ -1053,19 +1154,27 @@ const gameData = {
             }
         },
         hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
+            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15. Only the smaller one works."',
             options: {
                 '11': 'future.hacking_security_node_2',
                 '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+                '13': 'future.hacking_fail_node'
             }
         },
         hacking_security_node_2: {
-            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
+            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, 8, 13, ..."',
             options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+                '15': 'future.hacking_fail_node',
+                '21': 'future.hacking_security_node_3',
+                '20': 'future.hacking_fail_node'
+            }
+        },
+        hacking_security_node_3: {
+            text: 'Hacking Security Node 3: Admin level encryption. Clue: "The sum of the first four prime numbers."',
+            options: {
+                '10': 'future.hacking_fail_node',
+                '17': 'future.hacking_puzzle',
+                '18': 'future.hacking_fail_node'
             }
         },
         hacking_fail_node: {
