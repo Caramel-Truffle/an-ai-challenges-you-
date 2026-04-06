@@ -1,23 +1,73 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
-    <link rel="stylesheet" type="text/css" href="style.css">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 </head>
-<body>
+<body class="cyber-terminal">
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
-        </div>
+        <header>
+            <h1 id="title">THE CHRONOS SPHERE</h1>
+            <div id="game-status-bar">
+                <span id="location-display">Core: Initialization</span>
+            </div>
+        </header>
+
+        <main id="game-grid">
+            <!-- Sidebar: Player Assets -->
+            <aside id="sidebar-left">
+                <section class="asset-section">
+                    <h3>INVENTORY</h3>
+                    <div id="inventory-display">
+                        <ul id="inventory-list"></ul>
+                    </div>
+                </section>
+                <section class="asset-section">
+                    <h3>CHRONICLE JOURNAL</h3>
+                    <div id="journal-display">
+                        <ul id="journal-list"></ul>
+                    </div>
+                </section>
+            </aside>
+
+            <!-- Main Narrative & Input -->
+            <section id="main-story">
+                <div id="story-content">
+                    <p>Initializing temporal uplink...</p>
+                </div>
+                <div id="input-area">
+                    <div id="input-container">
+                        <span class="prompt">></span>
+                        <input type="text" id="user-input" placeholder="Enter command..." autofocus>
+                        <button id="submit-button">SUBMIT</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Stats & Log -->
+            <aside id="stats-panel">
+                <div class="stat-group">
+                    <div class="stat-label">PARADOX SCORE</div>
+                    <div id="paradox-score" class="stat-value">0</div>
+                    <div class="stat-bar"><div id="paradox-fill" class="bar-fill" style="width: 0%"></div></div>
+                </div>
+                <div class="stat-group">
+                    <div class="stat-label">SUSPICION LEVEL</div>
+                    <div id="suspicion-level" class="stat-value">0%</div>
+                    <div class="stat-bar"><div id="suspicion-fill" class="bar-fill" style="width: 0%"></div></div>
+                </div>
+                <div id="stats-extra" class="stat-group">
+                    <!-- Context specific stats like Sync or Noise -->
+                </div>
+                <div id="chronicle-log-container">
+                    <h3>ACTION HISTORY</h3>
+                    <div id="chronicle-log"></div>
+                </div>
+            </aside>
+        </main>
     </div>
     <script src="gameData.js"></script>
     <script src="script.js"></script>
