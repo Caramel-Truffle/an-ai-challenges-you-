@@ -1,20 +1,25 @@
 const gameData = {
     core: {
         start: {
-            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
+            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time." You notice the pedestal has a small interface scrawled with numbers.',
             options: {
-                'touch sphere': 'core.sphere',
-                'look around': 'core.room'
-            }
-        },
-        room: {
-            text: 'The room is bare, with no discernible doors or windows. The walls hum with a faint energy. The only object of interest is the Chronos Sphere.',
-            options: {
+                'inspect pedestal': 'core.initialization',
                 'touch sphere': 'core.sphere'
             }
         },
+        initialization: {
+            text: 'The interface asks for a calibration code. A faint inscription on the side of the pedestal reads: "The ratio of a circle\'s circumference to its diameter, first four digits."',
+            puzzle: {
+                answer: '3141',
+                successResponse: 'Calibration complete. The Sphere hums with newfound stability.',
+                nextState: 'core.start'
+            },
+            options: {
+                'back': 'core.start'
+            }
+        },
         sphere: {
-            text: 'As you touch the sphere, your vision blurs. You feel a disorienting pull, and the world around you dissolves into a vortex of light and color. You have activated the Chronos Sphere. Where will you go? (dino/past/future)',
+            text: 'As you touch the sphere, your vision blurs. You feel a disorienting pull, and the world around you dissolves into a vortex of light and color. You have activated the Chronos Sphere. Where will you go? (dino/past/future). If you have the required items and knowledge, you can also "activate cores" here.',
             options: {
                 'dino': 'dino.intro',
                 'past': 'past.intro',
@@ -65,23 +70,44 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards. The air is thick with temporal distortion. You need something to anchor the organic matter.',
             options: {
-                'move forward': 'core.rift_2'
+                'use prehistoric sap': () => {
+                    if (inventory.includes('Prehistoric Sap')) return 'core.rift_2';
+                    return 'core.rift_fail';
+                },
+                'move forward': () => {
+                    state.paradoxScore += 35;
+                    return 'core.rift_2';
+                }
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'The scene shifts. You are in the medieval marketplace, but a Tyrannosaurus Rex wanders through the stalls. The reality is fraying. You need a high-energy pulse to stabilize the area.',
             options: {
-                'move forward': 'core.rift_3'
+                'use pulsating crystal': () => {
+                    if (inventory.includes('Pulsating Crystal')) return 'core.rift_3';
+                    return 'core.rift_fail';
+                },
+                'move forward': () => {
+                    state.paradoxScore += 35;
+                    return 'core.rift_3';
+                }
             }
         },
         rift_3: {
-            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
+            text: 'Finally, you reach the future city, now reclaimed by the jungle. The Chronos Sphere sits at the center, pulsating frantically. You must apply the Temporal Constant to the core.',
             options: {
-                'reach the sphere': 'core.final_choice'
+                'apply 1.618': 'core.final_choice',
+                'reach the sphere': 'core.rift_fail'
             }
-        }
+        },
+        rift_fail: {
+            text: 'The temporal instability is too great. You are torn apart by the conflicting timelines.',
+            options: {
+                'start over': 'core.start'
+            }
+        },
     },
     dino: {
         intro: {
@@ -99,7 +125,7 @@ const gameData = {
             }
         },
         tall_grass: {
-            text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be careful. Do you move "forward", "left", or "right"? Or perhaps you should "listen" first?',
+            text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be careful. Every move makes noise. Do you move "forward", "left", or "right"? Or perhaps you should "listen" first?',
             options: {
                 'forward': 'dino.tall_grass_move',
                 'left': 'dino.tall_grass_move',
@@ -113,20 +139,27 @@ const gameData = {
             }
         },
         predator_nearby: {
-            text: 'The rustling is much louder now. A low growl vibrates through the ground. You are very close to a predator. Which way now?',
+            text: 'The rustling is much louder now. A low growl vibrates through the ground. You are very close to a predator. Noise is critical.',
             options: {
                 'forward': 'dino.tall_grass_fail',
                 'left': 'dino.tall_grass_move',
-                'right': 'dino.tall_grass_move'
+                'right': 'dino.tall_grass_move',
+                'wait': 'dino.tall_grass'
             }
         },
         tall_grass_move: {
-            text: 'You move through the grass. The rustling continues.',
+            text: 'You move cautiously through the grass. The rustling continues.',
             options: {
                 'forward': 'dino.tall_grass_move',
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                state.noiseLevel++;
+                if (state.noiseLevel > 3) {
+                    navigateToState('dino.tall_grass_fail');
+                }
             }
         },
         find_toy: {
@@ -439,13 +472,13 @@ const gameData = {
             }
         },
         hidden_chamber: {
-            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne".',
+            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne". A letter on the desk mentions "Elara" and a "Temporal Constant" of 1.618.',
             options: {
                 'leave': 'past.monastery'
             },
             onEnter: () => {
-                if (!journal.includes("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.")) {
-                    journal.push("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.");
+                if (!journal.includes("Dr. Aris Thorne's motive: save his daughter Elara. Temporal Constant: 1.618.")) {
+                    journal.push("Dr. Aris Thorne's motive: save his daughter Elara. Temporal Constant: 1.618.");
                 }
             }
         },
@@ -1053,19 +1086,27 @@ const gameData = {
             }
         },
         hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
+            text: 'Hacking Security Node 1: Entry level encryption. Clue: "2, 3, 5, 7, 11, ... what is the next prime?"',
             options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+                '13': 'future.hacking_security_node_2',
+                '15': 'future.hacking_fail_node',
+                '17': 'future.hacking_fail_node'
             }
         },
         hacking_security_node_2: {
-            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
+            text: 'Hacking Security Node 2: System level encryption. Clue: "Square numbers: 4, 9, 16, 25, ... what comes next?"',
             options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+                '30': 'future.hacking_fail_node',
+                '36': 'future.hacking_security_node_3',
+                '49': 'future.hacking_fail_node'
+            }
+        },
+        hacking_security_node_3: {
+            text: 'Hacking Security Node 3: Core encryption. Clue: "Binary: 1010 in decimal is?"',
+            options: {
+                '8': 'future.hacking_fail_node',
+                '10': 'future.hacking_puzzle',
+                '12': 'future.hacking_fail_node'
             }
         },
         hacking_fail_node: {
