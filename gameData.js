@@ -3,9 +3,27 @@ const gameData = {
         start: {
             text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
             options: {
+                'inspect pedestal': 'core.initialization',
                 'touch sphere': 'core.sphere',
                 'look around': 'core.room'
             }
+        },
+        initialization: {
+            text: 'The pedestal contains a series of glyphs that look like a combination lock. A small inscription reads: "The foundation of the circle, the first four steps." You must enter the 4-digit calibration code.',
+            puzzle: {
+                answer: '3141',
+                successResponse: 'The pedestal hums and the Sphere begins to glow with a steady, stabilized light. The Chronos Sphere is now calibrated.',
+                nextState: 'core.start'
+            },
+            onEnter: () => {
+                if (!journal.includes('Calibrated the Chronos Sphere with the constant of Pi.')) {
+                    journal.push('Calibrated the Chronos Sphere with the constant of Pi.');
+                }
+            }
+        },
+        vortex: {
+            text: 'You are suspended in a shimmering tunnel of chronal energy. The boundaries of time are fluid here. To arrive safely at your destination, you must [ SYNC ] your frequency with the target era.',
+            // Logic handled in script.js handleGlobalCommands
         },
         room: {
             text: 'The room is bare, with no discernible doors or windows. The walls hum with a faint energy. The only object of interest is the Chronos Sphere.',
@@ -14,7 +32,7 @@ const gameData = {
             }
         },
         sphere: {
-            text: 'As you touch the sphere, your vision blurs. You feel a disorienting pull, and the world around you dissolves into a vortex of light and color. You have activated the Chronos Sphere. Where will you go? (dino/past/future)',
+            text: 'As you touch the sphere, your vision blurs. You feel a disorienting pull, and the world around you dissolves into a vortex of light and color. You have activated the Chronos Sphere. Where will you go? (dino/past/future)\n\nIf you have collected all Temporal Cores and understand Thorne\'s motive, you may [ ACTIVATE CORES ] here.',
             options: {
                 'dino': 'dino.intro',
                 'past': 'past.intro',
@@ -65,21 +83,57 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'As you activate the cores, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards. A robotic drone hums overhead, scanning a passing Stegosaurus. The timeline is collapsing. You need something to stabilize the local chronal field.',
             options: {
-                'move forward': 'core.rift_2'
+                'use prehistoric sap': () => {
+                    if (state.inventory.includes('Prehistoric Sap')) return 'core.rift_2';
+                    state.lastResponse = "The sap is not enough to hold back the rift.";
+                    state.paradoxScore += 20;
+                    return 'core.rift_2';
+                },
+                'force passage': () => {
+                    state.paradoxScore += 35;
+                    return 'core.rift_2';
+                }
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls. The air itself is tearing. You need a way to mend the smaller paradoxes here.',
             options: {
-                'move forward': 'core.rift_3'
+                'use temporal dust': () => {
+                    if (state.inventory.includes('temporal dust')) return 'core.rift_3';
+                    state.lastResponse = "You lack the dust to mend the tears.";
+                    state.paradoxScore += 20;
+                    return 'core.rift_3';
+                },
+                'force passage': () => {
+                    state.paradoxScore += 35;
+                    return 'core.rift_3';
+                }
             }
         },
         rift_3: {
-            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
+            text: 'Finally, you reach the future city. The neon towers are being reclaimed by the jungle. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic rhythm. Dr. Aris Thorne stands before it, his eyes filled with a desperate light.',
             options: {
-                'reach the sphere': 'core.final_choice'
+                'reach the sphere': 'core.final_confrontation'
+            }
+        },
+        final_confrontation: {
+            text: '"Stop!" Thorne shouts. "You don\'t understand! If I don\'t do this, Elara is gone forever. I\'ve spent lifetimes trying to find the right moment, the right frequency. I won\'t let you destroy her again!" He raises a device, prepared to unleash a wave of chronal energy.',
+            options: {
+                'reason with him': () => {
+                    if (state.inventory.includes("Elara's Locket")) return 'core.redemption_path';
+                    return 'core.antagonist_wins_ending';
+                },
+                'overpower him': 'core.final_choice',
+                'sacrifice yourself': 'core.sacrifice_ending'
+            }
+        },
+        redemption_path: {
+            text: 'You hold out the silver locket. Thorne freezes, his gaze fixed on the holographic photo. "That... that was hers," he whispers, his voice trembling. "She always wore it." He looks at you, the desperation in his eyes replaced by a deep, weary sadness. "You found it... in the grass. She must have dropped it when..." He lowers his device. "Perhaps... perhaps you are right. Perhaps I am only making her pain an eternal echo."',
+            options: {
+                'help him find peace': 'core.master_of_time_ending',
+                'secure the sphere': 'core.true_ending'
             }
         }
     },
@@ -99,7 +153,7 @@ const gameData = {
             }
         },
         tall_grass: {
-            text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be careful. Do you move "forward", "left", or "right"? Or perhaps you should "listen" first?',
+            text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be careful. The noise you make could attract unwanted attention. Do you move [ FORWARD ], [ LEFT ], or [ RIGHT ]? Or perhaps you should [ LISTEN ] first?',
             options: {
                 'forward': 'dino.tall_grass_move',
                 'left': 'dino.tall_grass_move',
@@ -127,6 +181,12 @@ const gameData = {
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                state.noiseLevel++;
+                if (state.noiseLevel > 3) {
+                    navigateToState('dino.tall_grass_fail');
+                }
             }
         },
         find_toy: {
@@ -418,6 +478,13 @@ const gameData = {
                 'visit library': 'past.library',
                 'examine stone door': 'past.stone_door',
                 'leave': 'past.intro'
+            },
+            onEnter: () => {
+                const clues = state.journal.filter(j => j.toLowerCase().includes('rumor') || j.toLowerCase().includes('password') || j.toLowerCase().includes('clue')).length;
+                if (clues < 2) {
+                    state.lastResponse = "The monk at the gate eyes you suspiciously. 'We do not welcome those who lack purpose or knowledge,' he says. You are turned away.";
+                    navigateToState('past.intro');
+                }
             }
         },
         stone_door: {
@@ -439,13 +506,32 @@ const gameData = {
             }
         },
         hidden_chamber: {
-            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne".',
+            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne". A locked cabinet in the corner requires a 3-digit access code.',
             options: {
                 'leave': 'past.monastery'
+            },
+            puzzle: {
+                answer: '161',
+                successResponse: 'The cabinet clicks open. Inside, you find a detailed journal entry about Thorne\'s daughter, Elara, and a scribbled number: 1.618 - the Temporal Constant.',
+                nextState: 'past.hidden_chamber_success'
             },
             onEnter: () => {
                 if (!journal.includes("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.")) {
                     journal.push("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.");
+                }
+            }
+        },
+        hidden_chamber_success: {
+            text: 'You have uncovered Thorne\'s deepest secrets. The scribbled number 1.618 seems to be a recurring theme in his research.',
+            options: {
+                'leave': 'past.monastery'
+            },
+            onEnter: () => {
+                if (!journal.includes("Found the Temporal Constant: 1.618. Thorne was obsessed with this ratio.")) {
+                    journal.push("Found the Temporal Constant: 1.618. Thorne was obsessed with this ratio.");
+                }
+                if (!state.journal.some(j => j.includes('daughter'))) {
+                    state.journal.push("Dr. Aris Thorne's motive: save his daughter Elara.");
                 }
             }
         },
@@ -1064,8 +1150,16 @@ const gameData = {
             text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
             options: {
                 '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
+                '8': 'future.hacking_security_node_3',
                 '9': 'future.hacking_fail_node'
+            }
+        },
+        hacking_security_node_3: {
+            text: 'Hacking Security Node 3: Core level encryption. Clue: "Complete the squares: 4, 9, 16, 25, ..."',
+            puzzle: {
+                answer: '36',
+                successResponse: 'Encryption bypassed. Accessing AI Core...',
+                nextState: 'future.hacking_success_puzzle'
             }
         },
         hacking_fail_node: {
