@@ -1,23 +1,67 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
-    <link rel="stylesheet" type="text/css" href="style.css">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
-        </div>
+        <header id="game-header">
+            <h1 id="title">THE CHRONOS SPHERE</h1>
+        </header>
+
+        <main id="game-layout">
+            <!-- Left Sidebar: Assets & Lore -->
+            <aside id="sidebar-left">
+                <section class="panel" id="inventory-panel">
+                    <h3>[ INVENTORY ]</h3>
+                    <div id="inventory-display" class="scroll-area"></div>
+                </section>
+                <section class="panel" id="journal-panel">
+                    <h3>[ JOURNAL ]</h3>
+                    <div id="journal-display" class="scroll-area"></div>
+                </section>
+            </aside>
+
+            <!-- Center Column: Story & Interaction -->
+            <section id="main-story-area">
+                <div id="main-story" class="scroll-area">
+                    <p class="loading-text">Initializing temporal link...</p>
+                </div>
+                <div id="input-container">
+                    <span id="input-prompt">></span>
+                    <input type="text" id="user-input" autofocus autocomplete="off" placeholder="Type a command or select an option...">
+                    <button id="submit-button">EXECUTE</button>
+                </div>
+            </section>
+
+            <!-- Right Sidebar: Metrics & Logs -->
+            <aside id="stats-panel">
+                <section class="panel" id="metrics-panel">
+                    <h3>[ METRICS ]</h3>
+                    <div class="stat-row">
+                        <span>PARADOX:</span>
+                        <div class="stat-bar-bg"><div id="paradox-bar" class="stat-bar"></div></div>
+                        <span id="paradox-score">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>SUSPICION:</span>
+                        <div class="stat-bar-bg"><div id="suspicion-bar" class="stat-bar"></div></div>
+                        <span id="suspicion-level">0%</span>
+                    </div>
+                    <div id="stats-extra">
+                        <!-- Context specific stats like Sync or Noise will go here -->
+                    </div>
+                </section>
+                <section class="panel" id="log-panel">
+                    <h3>[ CHRONICLE LOG ]</h3>
+                    <div id="chronicle-log" class="scroll-area"></div>
+                </section>
+            </aside>
+        </main>
     </div>
     <script src="gameData.js"></script>
     <script src="script.js"></script>
