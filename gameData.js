@@ -4,7 +4,26 @@ const gameData = {
             text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
             options: {
                 'touch sphere': 'core.sphere',
-                'look around': 'core.room'
+                'look around': 'core.room',
+                'inspect pedestal': 'core.initialization'
+            }
+        },
+        initialization: {
+            text: 'The pedestal contains a hidden keypad. A small screen reads: "CALIBRATION REQUIRED. ENTER TEMPORAL CONSTANT (PI - FIRST 4 DIGITS)." Any mistake will trigger a security lockout.',
+            options: {
+                '3141': 'core.calibration_success',
+                'leave': 'core.start'
+            }
+        },
+        calibration_success: {
+            text: 'The sphere pulses with a steady, rhythmic light. The calibration is successful. You feel a stronger connection to the timestream.',
+            options: {
+                'touch sphere': 'core.sphere'
+            },
+            onEnter: () => {
+                if (!state.journal.includes('Chronos Sphere calibrated.')) {
+                    state.journal.push('Chronos Sphere calibrated.');
+                }
             }
         },
         room: {
@@ -65,21 +84,39 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus. The temporal friction is intense. You need to anchor yourself.',
             options: {
-                'move forward': 'core.rift_2'
+                'use prehistoric sap': 'core.rift_2',
+                'move forward': () => {
+                    state.paradoxScore += 35;
+                    return 'core.rift_2';
+                }
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike. The air smells of ozone and iron.',
             options: {
-                'move forward': 'core.rift_3'
+                'use temporal dust': 'core.rift_3',
+                'move forward': () => {
+                    state.paradoxScore += 35;
+                    return 'core.rift_3';
+                }
             }
         },
         rift_3: {
             text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
             options: {
-                'reach the sphere': 'core.final_choice'
+                'use pulsating crystal': 'core.final_choice',
+                'reach the sphere': () => {
+                    state.paradoxScore += 35;
+                    return 'core.final_choice';
+                }
+            }
+        },
+        vortex: {
+            text: 'You are suspended in a swirling tunnel of pure temporal energy. The colors of every era bleed together here, creating a disorienting kaleidoscopic effect. Your destination is unclear, and the strain on your physical form is immense. You must "SYNC" your frequency with the target period to arrive safely.',
+            onEnter: () => {
+                state.paradoxScore += 10;
             }
         }
     },
@@ -95,6 +132,8 @@ const gameData = {
                 'blocked cave': 'dino.blocked_cave',
                 'ancient ruins': 'dino.ancient_ruins',
                 'enter tall grass': 'dino.tall_grass',
+                'travel to past': 'past.intro',
+                'travel to future': 'future.intro',
                 'return to sphere': 'core.sphere'
             }
         },
@@ -127,6 +166,12 @@ const gameData = {
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                state.noiseLevel += 1;
+                if (state.noiseLevel > 3) {
+                    navigateToState('dino.tall_grass_fail');
+                }
             }
         },
         find_toy: {
@@ -408,6 +453,8 @@ const gameData = {
                 'alchemist': 'past.alchemist_shop',
                 'tavern': 'past.tavern',
                 'visit monastery': 'past.monastery',
+                'travel to dino': 'dino.intro',
+                'travel to future': 'future.intro',
                 'return to sphere': 'core.sphere'
             }
         },
@@ -418,11 +465,19 @@ const gameData = {
                 'visit library': 'past.library',
                 'examine stone door': 'past.stone_door',
                 'leave': 'past.intro'
+            },
+            onEnter: () => {
+                const clues = state.journal.filter(j => j.includes('rumor') || j.includes('password') || j.includes('clue')).length;
+                if (clues < 2) {
+                    state.lastResponse = "The monk at the gate blocks your path. 'We do not welcome strangers who seek only relics. You must show more interest in our world first.'";
+                    navigateToState('past.intro');
+                }
             }
         },
         stone_door: {
-            text: 'The door is made of solid granite, with no visible keyhole or handle. It seems completely immovable.',
+            text: 'The door is made of solid granite, with no visible keyhole or handle. It seems completely immovable. However, a small sequence of numbers is etched into the stone at eye level: 1.618...',
             options: {
+                '161': 'past.hidden_chamber',
                 'use sonic resonator': () => {
                     if (inventory.includes('Sonic Resonator')) {
                         return 'past.hidden_chamber';
@@ -846,6 +901,8 @@ const gameData = {
             options: {
                 'market': 'future.cyber_market',
                 'enter lab': 'future.tech_lab',
+                'travel to dino': 'dino.intro',
+                'travel to past': 'past.intro',
                 'leave': 'future.leave'
             }
         },
