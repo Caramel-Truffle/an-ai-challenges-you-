@@ -1,23 +1,57 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
-        </div>
+        <header id="game-header">
+            <h1 id="title">The Chronos Sphere</h1>
+        </header>
+
+        <aside id="sidebar-left">
+            <div class="panel">
+                <h3>Assets</h3>
+                <div id="inventory-display">
+                    <h4>Inventory</h4>
+                    <ul id="inventory-list"></ul>
+                </div>
+                <div id="journal-display">
+                    <h4>Journal</h4>
+                    <ul id="journal-list"></ul>
+                </div>
+                <div id="memory-display" style="display:none;"></div>
+            </div>
+        </aside>
+
+        <main id="main-story">
+            <div id="story-content">
+                <div id="story">
+                    <p>Initializing temporal link...</p>
+                </div>
+            </div>
+            <div id="input-container">
+                <input type="text" id="user-input" placeholder="Enter your command..." autofocus>
+                <button id="submit-button">Submit</button>
+            </div>
+        </main>
+
+        <section id="stats-panel">
+            <div class="panel">
+                <h3>Temporal Status</h3>
+                <div id="paradox-score" class="stat-box">Paradox Score: 0</div>
+                <div id="suspicion-level" class="stat-box">Suspicion: 0%</div>
+                <div id="stats-extra" class="stat-box"></div>
+
+                <div id="chronicle-container">
+                    <h4>Chronicle Log</h4>
+                    <div id="chronicle-log"></div>
+                </div>
+            </div>
+        </section>
     </div>
     <script src="gameData.js"></script>
     <script src="script.js"></script>

@@ -1,16 +1,26 @@
 const gameData = {
     core: {
         start: {
-            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
+            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..." \n\nThe pedestal has a numerical keypad. It seems the Sphere requires calibration before full initialization. What is the initialization code?',
+            puzzle: {
+                answer: '3141',
+                successResponse: 'The Sphere pulses with a steady blue light. Calibration complete.',
+                nextState: 'core.sphere_calibrated'
+            },
             options: {
-                'touch sphere': 'core.sphere',
                 'look around': 'core.room'
             }
         },
-        room: {
-            text: 'The room is bare, with no discernible doors or windows. The walls hum with a faint energy. The only object of interest is the Chronos Sphere.',
+        sphere_calibrated: {
+            text: 'The Chronos Sphere is now fully active, humming with temporal energy.',
             options: {
                 'touch sphere': 'core.sphere'
+            }
+        },
+        room: {
+            text: 'The room is bare, with no discernible doors or windows. The walls hum with a faint energy. A small inscription on the pedestal catches your eye: "The first four digits of the circle\'s ratio."',
+            options: {
+                'back': 'core.start'
             }
         },
         sphere: {
@@ -19,6 +29,12 @@ const gameData = {
                 'dino': 'dino.intro',
                 'past': 'past.intro',
                 'future': 'future.intro'
+            }
+        },
+        vortex: {
+            text: 'You are caught in the temporal vortex between eras. The energies are chaotic and unaligned. You must SYNC with your destination to stabilize the transition.',
+            options: {
+                'sync': 'sync'
             }
         },
         end: {
@@ -52,10 +68,25 @@ const gameData = {
             }
         },
         final_choice: {
-            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand the antagonist\'s motivations. They are not a monster, but a desperate parent trying to save their child. You have a choice: use the cores to stabilize the timeline and escape, or use them to help the antagonist save their daughter, risking a paradox of unknown proportions.',
+            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. Dr. Thorne emerges from the shadows, his face etched with desperation. "Please," he whispers. "I just want her back." You now understand his motivations. He is not a monster, but a grieving father. You have a choice: use the cores to stabilize the timeline and escape, or use them to help Thorne save his daughter, risking a paradox. Or perhaps, if you have the right items, you can find a better way.',
             options: {
                 'escape': 'core.true_ending',
-                'help the antagonist': 'core.sacrifice_ending'
+                'help Thorne': 'core.sacrifice_ending',
+                'reason with Thorne': () => {
+                    const hasLocket = inventory.includes("Elara's Locket");
+                    const hasStabilizer = inventory.includes("Stabilizing Agent");
+                    const knowsName = journal.some(j => j.includes("Elara"));
+                    if (hasLocket && hasStabilizer && knowsName) {
+                        return 'core.master_of_time_ending';
+                    }
+                    return 'core.reason_fail';
+                }
+            }
+        },
+        reason_fail: {
+            text: 'You try to reason with Thorne, but you lack the evidence or the means to offer a better solution. He shakes his head sadly. "You don\'t understand. There is no other way."',
+            options: {
+                'back': 'core.final_choice'
             }
         },
         sacrifice_ending: {
@@ -118,6 +149,12 @@ const gameData = {
                 'forward': 'dino.tall_grass_fail',
                 'left': 'dino.tall_grass_move',
                 'right': 'dino.tall_grass_move'
+            },
+            onEnter: () => {
+                window.state.noiseLevel++;
+                if (window.state.noiseLevel > 3) {
+                    navigateToState('dino.tall_grass_fail');
+                }
             }
         },
         tall_grass_move: {
@@ -127,6 +164,12 @@ const gameData = {
                 'left': 'dino.predator_nearby',
                 'right': 'dino.find_toy',
                 'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                window.state.noiseLevel++;
+                if (window.state.noiseLevel > 3) {
+                    navigateToState('dino.tall_grass_fail');
+                }
             }
         },
         find_toy: {
@@ -412,7 +455,7 @@ const gameData = {
             }
         },
         monastery: {
-            text: 'You leave the bustling marketplace and follow a winding path up a hill to a secluded monastery. The monks are known for their wisdom and their collection of rare artifacts. An elderly monk greets you at the gate. You notice a heavy, sealed stone door at the back of the courtyard, pulsing with a faint, low frequency.',
+            text: 'You leave the bustling marketplace and follow a winding path up a hill to a secluded monastery. The monks are known for their wisdom and their collection of rare artifacts. An elderly monk greets you at the gate. You notice a heavy, sealed stone door at the back of the courtyard, pulsing with a faint, low frequency. A small keypad is hidden behind a loose stone.',
             options: {
                 'ask about artifacts': 'past.monastery_artifacts',
                 'visit library': 'past.library',
@@ -421,14 +464,13 @@ const gameData = {
             }
         },
         stone_door: {
-            text: 'The door is made of solid granite, with no visible keyhole or handle. It seems completely immovable.',
+            text: 'The door is made of solid granite. The keypad awaits a 3-digit code.',
+            puzzle: {
+                answer: '161',
+                successResponse: 'The stone door grinds open, revealing a hidden chamber.',
+                nextState: 'past.hidden_chamber'
+            },
             options: {
-                'use sonic resonator': () => {
-                    if (inventory.includes('Sonic Resonator')) {
-                        return 'past.hidden_chamber';
-                    }
-                    return 'past.stone_door_fail';
-                },
                 'leave': 'past.monastery'
             }
         },
@@ -439,13 +481,32 @@ const gameData = {
             }
         },
         hidden_chamber: {
-            text: 'You activate the Sonic Resonator. The stone door vibrates violently for a moment, then slides smoothly into the wall. Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne".',
+            text: 'Inside, you find a small, private study. A nameplate on the desk reads: "Dr. Aris Thorne". You see a journal entry and a vial on the desk.',
             options: {
+                'read journal': 'past.thorne_journal',
+                'take vial': 'past.take_stabilizer',
                 'leave': 'past.monastery'
             },
             onEnter: () => {
                 if (!journal.includes("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.")) {
                     journal.push("The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.");
+                }
+            }
+        },
+        thorne_journal: {
+            text: 'The journal details Thorne\'s research. He mentions the "Temporal Constant" is 1.618. One entry stands out: "I must save her. Elara is my everything."',
+            options: {
+                'back': 'past.hidden_chamber'
+            }
+        },
+        take_stabilizer: {
+            text: 'You take the vial. It is a Stabilizing Agent.',
+            options: {
+                'back': 'past.hidden_chamber'
+            },
+            onEnter: () => {
+                if (!inventory.includes('Stabilizing Agent')) {
+                    inventory.push('Stabilizing Agent');
                 }
             }
         },
@@ -1053,19 +1114,25 @@ const gameData = {
             }
         },
         hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
+            text: 'Hacking Security Node 1: Entry level encryption. Clue: "The smallest prime number greater than 11."',
+            puzzle: {
+                answer: '13',
+                successResponse: 'Encryption bypassed. Proceeding to next node.',
+                nextState: 'future.hacking_security_node_2'
+            },
             options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+                'abort': 'future.ai_tower'
             }
         },
         hacking_security_node_2: {
-            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
+            text: 'Hacking Security Node 2: System level encryption. Clue: "The square of the number 6."',
+            puzzle: {
+                answer: '36',
+                successResponse: 'System access granted. Firewall collapsed.',
+                nextState: 'future.hacking_success_puzzle'
+            },
             options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+                'abort': 'future.ai_tower'
             }
         },
         hacking_fail_node: {
