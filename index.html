@@ -1,22 +1,66 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
         <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
+
+        <div id="layout-grid">
+            <!-- Left Sidebar: Player Assets -->
+            <aside id="sidebar-left">
+                <div class="panel-header">ASSETS</div>
+                <div class="panel-section">
+                    <h3>Inventory</h3>
+                    <div id="inventory-display"></div>
+                </div>
+                <div class="panel-section">
+                    <h3>Journal</h3>
+                    <div id="journal-display"></div>
+                </div>
+                <div class="panel-section">
+                    <h3>Memory</h3>
+                    <div id="memory"></div>
+                </div>
+            </aside>
+
+            <!-- Center: Main Story and Input -->
+            <main id="main-story">
+                <div id="story">
+                    <!-- Dynamic story content will be rendered here -->
+                </div>
+                <div id="input-container">
+                    <input type="text" id="user-input" autocomplete="off" placeholder="Enter command or choice...">
+                    <button id="submit-button">EXECUTE</button>
+                </div>
+            </main>
+
+            <!-- Right Sidebar: Stats and Chronicle -->
+            <aside id="stats-panel">
+                <div class="panel-header">METRICS</div>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <label>Paradox</label>
+                        <div id="paradox-score">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <label>Suspicion</label>
+                        <div id="suspicion-level">0%</div>
+                    </div>
+                </div>
+                <div id="stats-extra">
+                    <!-- Era specific stats like Noise or Sync -->
+                </div>
+
+                <div id="chronicle-section">
+                    <div class="panel-header">CHRONICLE LOG</div>
+                    <div id="chronicle-log"></div>
+                </div>
+            </aside>
         </div>
     </div>
     <script src="gameData.js"></script>
