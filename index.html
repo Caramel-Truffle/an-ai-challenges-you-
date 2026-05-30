@@ -1,22 +1,60 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
+        <header>
+            <h1 id="title">The Chronos Sphere</h1>
+        </header>
+
+        <div id="main-layout">
+            <!-- Left Sidebar: Player Assets -->
+            <aside id="sidebar-left" class="panel">
+                <section id="inventory-section">
+                    <h2>Inventory</h2>
+                    <div id="inventory-list"></div>
+                </section>
+                <section id="journal-section">
+                    <h2>Journal</h2>
+                    <div id="journal-display"></div>
+                </section>
+                <section id="memory-section">
+                    <h2>Memory</h2>
+                    <div id="memory"></div>
+                </section>
+            </aside>
+
+            <!-- Main Column: Story and Input -->
+            <main id="main-story">
+                <div id="story-container">
+                    <div id="story">
+                        <p>Initializing Chronos Interface...</p>
+                    </div>
+                </div>
+                <div id="input-container">
+                    <input type="text" id="user-input" placeholder="Type your action..." autocomplete="off" autofocus>
+                    <button id="submit-button">Submit</button>
+                </div>
+            </main>
+
+            <!-- Right Sidebar: Stats and Chronicle -->
+            <aside id="sidebar-right" class="panel">
+                <section id="stats-panel">
+                    <h2>Stats</h2>
+                    <div id="paradox-score">Paradox Score: 0</div>
+                    <div id="suspicion-level">Suspicion: 0%</div>
+                    <div id="stats-extra"></div>
+                </section>
+                <section id="chronicle-section">
+                    <h2>Chronicle</h2>
+                    <div id="chronicle-list"></div>
+                </section>
+            </aside>
         </div>
     </div>
     <script src="gameData.js"></script>
