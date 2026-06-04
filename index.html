@@ -1,23 +1,65 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
-        </div>
+        <header>
+            <h1 id="title">The Chronos Sphere</h1>
+        </header>
+
+        <main id="game-layout">
+            <!-- Left Sidebar: Assets -->
+            <aside id="sidebar-left">
+                <section class="stat-box">
+                    <h3>Inventory</h3>
+                    <div id="inventory-display">None</div>
+                </section>
+                <section class="stat-box">
+                    <h3>Journal</h3>
+                    <div id="journal-display">No entries.</div>
+                </section>
+            </aside>
+
+            <!-- Center Column: Story and Input -->
+            <section id="main-story">
+                <div id="story-scroll">
+                    <div id="story">
+                        <!-- Content injected by JS -->
+                    </div>
+                </div>
+                <div id="input-container">
+                    <input type="text" id="user-input" placeholder="What will you do?" autocomplete="off">
+                    <button id="submit-button">Proceed</button>
+                </div>
+            </section>
+
+            <!-- Right Sidebar: Stats -->
+            <aside id="stats-panel">
+                <section class="stat-box">
+                    <h3>Temporal Stability</h3>
+                    <div class="stat-row">
+                        <span>Paradox:</span>
+                        <div class="stat-bar-bg"><div id="paradox-bar" class="stat-bar" style="width: 0%"></div></div>
+                        <span id="paradox-score">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Suspicion:</span>
+                        <div class="stat-bar-bg"><div id="suspicion-bar" class="stat-bar" style="width: 0%"></div></div>
+                        <span id="suspicion-level">0%</span>
+                    </div>
+                    <div id="stats-extra"></div>
+                </section>
+                <section class="stat-box chronicle">
+                    <h3>Chronicle Log</h3>
+                    <div id="chronicle-display"></div>
+                </section>
+            </aside>
+        </main>
     </div>
     <script src="gameData.js"></script>
     <script src="script.js"></script>
