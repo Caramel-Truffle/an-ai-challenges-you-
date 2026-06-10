@@ -1,22 +1,53 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
         <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
+
+        <div id="game-layout">
+            <!-- Left Sidebar: Assets -->
+            <aside id="sidebar-left" class="panel">
+                <h2>Assets</h2>
+                <div class="asset-section">
+                    <h3>Inventory</h3>
+                    <div id="inventory-list"></div>
+                </div>
+                <div class="asset-section">
+                    <h3>Journal</h3>
+                    <div id="journal-display"></div>
+                </div>
+            </aside>
+
+            <!-- Main Story Area -->
+            <main id="main-story">
+                <div id="story">
+                    <!-- Dynamic story content here -->
+                </div>
+                <div id="input-container">
+                    <input type="text" id="user-input" placeholder="What will you do?">
+                    <button id="submit-button">Submit</button>
+                </div>
+            </main>
+
+            <!-- Right Sidebar: Stats & Log -->
+            <aside id="sidebar-right" class="panel">
+                <div id="stats-panel">
+                    <h2>Temporal Status</h2>
+                    <div id="paradox-score" class="stat">Paradox: 0</div>
+                    <div id="suspicion-level" class="stat">Suspicion: 0%</div>
+                    <div id="stats-extra" class="stat"></div>
+                </div>
+                <div id="chronicle-panel">
+                    <h2>Chronicle Log</h2>
+                    <div id="chronicle-log"></div>
+                </div>
+            </aside>
         </div>
     </div>
     <script src="gameData.js"></script>
