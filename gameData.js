@@ -1,10 +1,32 @@
 const gameData = {
     core: {
         start: {
-            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
+            text: () => {
+                let base = 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere.';
+                if (window.state.syncLevel === 0) {
+                    base += ' The sphere is dim, flickering with a faint geometric circle symbol. A voice echoes: "The Chronos Sphere is your key and your prison. To escape, you must first calibrate the core. Remember the constant of the circle."';
+                } else {
+                    base += ' The sphere is now glowing steadily. A faint, feminine whisper echoes: "He lies..."';
+                }
+                return base;
+            },
+            puzzle: {
+                answer: '3141',
+                successResponse: 'The sphere resonates at the correct frequency. Calibration complete.',
+                nextState: 'core.sphere_calibrated'
+            },
             options: {
                 'touch sphere': 'core.sphere',
                 'look around': 'core.room'
+            }
+        },
+        sphere_calibrated: {
+            text: 'The Chronos Sphere is now fully active. It pulses with a rhythm that matches your own heartbeat. You feel ready to travel.',
+            options: {
+                'touch sphere': 'core.sphere'
+            },
+            onEnter: () => {
+                window.state.syncLevel = 100;
             }
         },
         room: {
@@ -14,11 +36,28 @@ const gameData = {
             }
         },
         sphere: {
-            text: 'As you touch the sphere, your vision blurs. You feel a disorienting pull, and the world around you dissolves into a vortex of light and color. You have activated the Chronos Sphere. Where will you go? (dino/past/future)',
+            text: () => {
+                if (window.state.syncLevel < 100) {
+                    return 'You touch the sphere, but it remains cold. You must calibrate it first. "Remember the constant of the circle..."';
+                }
+                return 'The Chronos Sphere is humming with power. Where will you focus your temporal energy?';
+            },
             options: {
-                'dino': 'dino.intro',
-                'past': 'past.intro',
-                'future': 'future.intro'
+                'focus prehistoric': 'dino.intro',
+                'focus medieval': 'past.intro',
+                'focus future': 'future.intro'
+            }
+        },
+        vortex: {
+            text: 'You are suspended in a kaleidoscopic tunnel of light. Reality is thin here. You feel your connection to your destination slipping. You must "sync" with the temporal frequency of your destination to stabilize the jump.',
+            options: {
+                'sync': 'core.vortex_sync'
+            }
+        },
+        vortex_sync: {
+            text: () => `The vortex screams around you. You are ${window.state.syncLevel}% synchronized.`,
+            options: {
+                'sync': 'core.vortex_sync'
             }
         },
         end: {
@@ -77,9 +116,43 @@ const gameData = {
             }
         },
         rift_3: {
-            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
+            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
             options: {
-                'reach the sphere': 'core.final_choice'
+                'confront the master of time': 'core.final_encounter'
+            }
+        },
+        final_encounter: {
+            text: () => {
+                let base = 'Dr. Aris Thorne stands before the sphere. He is no longer hooded. "It ends here," he says. "I have enough power to overwrite the accident. I can save Elara. Don\'t stand in my way."';
+                if (window.state.inventory.includes("Elara's Locket")) {
+                    base += ' He notices the silver locket in your hand. His expression softens.';
+                }
+                return base;
+            },
+            options: {
+                'fight him': 'core.antagonist_wins_ending',
+                'reason with him': () => {
+                    const hasLocket = window.state.inventory.includes("Elara's Locket");
+                    const hasAgent = window.state.inventory.includes('Stabilizing Agent');
+                    const knowsName = window.state.journal.some(j => j.includes('Elara'));
+
+                    if (hasLocket && hasAgent && knowsName) {
+                        return 'core.redemption_success';
+                    }
+                    return 'core.redemption_fail';
+                }
+            }
+        },
+        redemption_success: {
+            text: 'You show him the locket and the Stabilizing Agent. "We can stabilize the timeline AND save her, Aris," you say. "But not by breaking it. By anchoring it." Thorne looks at the locket, then at you. Tears well in his eyes. "Elara... I... I was so lost." Together, you use the cores and the agent. The timeline ripples, then settles into a new, stable harmony.',
+            options: {
+                'witness the new timeline': 'core.master_of_time_ending'
+            }
+        },
+        redemption_fail: {
+            text: '"You have nothing but words!" Thorne screams. He activates the sphere. The resulting paradox consumes you both.',
+            options: {
+                'start over': 'core.start'
             }
         }
     },
@@ -210,12 +283,24 @@ const gameData = {
             }
         },
         antagonist_encounter: {
-            text: 'As you are about to leave the clearing, the hooded figure reappears. "You are not supposed to be here," it says, its voice a distorted whisper. "Every time you jump, you weaken the fabric of reality. I am trying to prevent a catastrophe, and you are making it worse. I will not let you interfere." The figure raises a hand, and you feel a sharp pain in your head. The world around you begins to fade. You have been sent back to the sphere.',
+            text: 'As you are about to leave the clearing, the hooded figure reappears. "You are not supposed to be here," it says, its voice a distorted whisper. "Every time you jump, you weaken the fabric of reality. I am trying to prevent a catastrophe, and you are making it worse."',
             options: {
-                'return to sphere': 'core.sphere'
+                'reason with him': 'dino.antagonist_reason',
+                'retreat': 'core.sphere'
             },
             onEnter: () => {
-                paradoxScore += 10;
+                window.state.paradoxScore += 10;
+            }
+        },
+        antagonist_reason: {
+            text: 'You try to explain your mission. The figure pauses, its hood shifting. "Reasons... everyone has reasons. But can your reasons bring back what was lost?" He shakes his head and vanishes into the ferns.',
+            options: {
+                'leave': 'dino.intro'
+            },
+            onEnter: () => {
+                if (!window.state.journal.includes('The hooded figure seems to be grieving.')) {
+                    window.state.journal.push('The hooded figure seems to be grieving.');
+                }
             }
         },
         crashed_ship: {
@@ -527,14 +612,13 @@ const gameData = {
             options: {
                 'ask about sphere': 'past.alchemist_sphere',
                 'ask for a challenge': 'past.alchemist_riddle',
-                'ask about synthesis': 'past.alchemist_synthesis',
-                'say "Aurum"': () => {
-                    if (memory.includes('alchemist_password')) {
-                        return 'past.alchemist_secret';
-                    }
-                    return 'past.alchemist_confused';
-                },
+                'ask about Agent': 'past.alchemist_synthesis',
                 'leave': 'past.intro'
+            },
+            puzzle: {
+                answer: 'AURUM',
+                successResponse: 'The alchemist nods knowingly and leads you to a back room.',
+                nextState: 'past.alchemist_secret'
             }
         },
         alchemist_confused: {
@@ -1053,11 +1137,11 @@ const gameData = {
             }
         },
         hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
+            text: 'Hacking Security Node 1: Entry level encryption. Clue: "The only prime number between 11 and 17."',
             options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+                '13': 'future.hacking_security_node_2',
+                '15': 'future.hacking_fail_node',
+                '12': 'future.hacking_fail_node'
             }
         },
         hacking_security_node_2: {
