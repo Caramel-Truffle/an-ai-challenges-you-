@@ -1,10 +1,18 @@
 const gameData = {
     core: {
         start: {
-            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
+            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..." You notice a small geometric symbol of a circle on the pedestal base.',
             options: {
-                'touch sphere': 'core.sphere',
+                'touch sphere': 'core.calibration_puzzle',
                 'look around': 'core.room'
+            }
+        },
+        calibration_puzzle: {
+            text: 'The sphere remains inert as you touch it. A holographic prompt appears: "CALIBRATION REQUIRED. ENTER CONSTANT." A geometric circle symbol is displayed next to the input.',
+            puzzle: {
+                answer: '3141',
+                successResponse: 'The sphere glows with a brilliant light. Calibration successful.',
+                nextState: 'core.sphere'
             }
         },
         room: {
@@ -52,10 +60,17 @@ const gameData = {
             }
         },
         final_choice: {
-            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand the antagonist\'s motivations. They are not a monster, but a desperate parent trying to save their child. You have a choice: use the cores to stabilize the timeline and escape, or use them to help the antagonist save their daughter, risking a paradox of unknown proportions.',
+            text: () => {
+                let base = 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand the antagonist\'s motivations. Dr. Thorne is not a monster, but a desperate parent trying to save his daughter, Elara.';
+                if (state.redemptionPath) {
+                    return base + ' With the silver locket and the Stabilizing Agent, you see a third way - a path to fix the timeline without sacrifice.';
+                }
+                return base + ' You have a choice: use the cores to stabilize the timeline and escape, or use them to help the antagonist save his daughter, risking a paradox.';
+            },
             options: {
                 'escape': 'core.true_ending',
-                'help the antagonist': 'core.sacrifice_ending'
+                'help the antagonist': 'core.sacrifice_ending',
+                'redeem thorne': () => state.redemptionPath ? 'core.master_of_time_ending' : 'core.sacrifice_ending'
             }
         },
         sacrifice_ending: {
@@ -80,6 +95,18 @@ const gameData = {
             text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
             options: {
                 'reach the sphere': 'core.final_choice'
+            }
+        },
+        vortex: {
+            text: 'The world dissolves into a kaleidoscope of colors and sounds. You are floating in the temporal vortex, the space between eras. The Chronos Sphere is struggling to maintain your form. You need to synchronize your temporal frequency to reach your destination.',
+            options: {
+                'sync': 'core.vortex_sync'
+            }
+        },
+        vortex_sync: {
+            text: () => `Synchronization level: ${state.syncLevel}%. The vortex swirls around you, images of the past and future flickering in the mists.`,
+            options: {
+                'sync': 'core.vortex_sync'
             }
         }
     },
@@ -407,12 +434,35 @@ const gameData = {
                 'blacksmith': 'past.blacksmith',
                 'alchemist': 'past.alchemist_shop',
                 'tavern': 'past.tavern',
-                'visit monastery': 'past.monastery',
+                'visit monastery': () => memory.includes('monastery_open') ? 'past.monastery' : 'past.monastery_blocked',
                 'return to sphere': 'core.sphere'
             }
         },
+        monastery_blocked: {
+            text: 'You follow the path to the monastery, but the gate is locked. A sign indicates that only those who know the "Divine Proportion" may enter. You recall the innkeeper mentioning the Abbot\'s obsession with geometry.',
+            options: {
+                'examine lock': 'past.monastery_gate_puzzle',
+                'leave': 'past.intro'
+            },
+            onEnter: () => {
+                if (!journal.includes('The monastery gate requires the "Divine Proportion" to open.')) {
+                    journal.push('The monastery gate requires the "Divine Proportion" to open.');
+                }
+            }
+        },
+        monastery_gate_puzzle: {
+            text: 'The lock consists of three numbered wheels. A inscription reads: "The Golden Ratio holds the key. Enter the first three digits."',
+            puzzle: {
+                answer: '161',
+                successResponse: 'The lock clicks. The heavy wooden gates creak open.',
+                onSuccess: () => {
+                    if (!memory.includes('monastery_open')) memory.push('monastery_open');
+                },
+                nextState: 'past.monastery'
+            }
+        },
         monastery: {
-            text: 'You leave the bustling marketplace and follow a winding path up a hill to a secluded monastery. The monks are known for their wisdom and their collection of rare artifacts. An elderly monk greets you at the gate. You notice a heavy, sealed stone door at the back of the courtyard, pulsing with a faint, low frequency.',
+            text: 'You enter the secluded monastery. The monks are known for their wisdom and their collection of rare artifacts. An elderly monk greets you at the gate. You notice a heavy, sealed stone door at the back of the courtyard, pulsing with a faint, low frequency.',
             options: {
                 'ask about artifacts': 'past.monastery_artifacts',
                 'visit library': 'past.library',
@@ -528,13 +578,16 @@ const gameData = {
                 'ask about sphere': 'past.alchemist_sphere',
                 'ask for a challenge': 'past.alchemist_riddle',
                 'ask about synthesis': 'past.alchemist_synthesis',
-                'say "Aurum"': () => {
-                    if (memory.includes('alchemist_password')) {
-                        return 'past.alchemist_secret';
-                    }
-                    return 'past.alchemist_confused';
-                },
+                'secret password': 'past.alchemist_password_entry',
                 'leave': 'past.intro'
+            }
+        },
+        alchemist_password_entry: {
+            text: 'The alchemist looks at you expectantly. "Speak the word of the Order, if you know it."',
+            puzzle: {
+                answer: 'aurum',
+                successResponse: 'The alchemist\'s eyes widen. He beckons you to the back of the shop.',
+                nextState: 'past.alchemist_secret'
             }
         },
         alchemist_confused: {
@@ -562,26 +615,30 @@ const gameData = {
             }
         },
         alchemist_synthesis: {
-            text: 'You ask about synthesis. The alchemist\'s eyes gleam with interest. "Ah, you are interested in the higher arts. I can create a powerful Stabilizing Agent, but I require a potent energy source and a catalyst. The Temporal Dust I gave you can serve as the catalyst, but you will need to find an energy source on your own."',
+            text: 'You ask about synthesis. The alchemist\'s eyes gleam with interest. "Ah, you are interested in the higher arts. I can create a powerful Stabilizing Agent, but I require a potent energy source, a catalyst, and a unique prehistoric ingredient I\'ve heard of in legends: ancient tree sap."',
             options: {
                 'synthesize agent': 'past.alchemist_synthesis_success',
                 'leave': 'past.alchemist_shop'
             }
         },
         alchemist_synthesis_success: {
-            text: 'You give the alchemist the Pulsating Crystal and the Temporal Dust. He combines them in a flash of light, creating a swirling, iridescent liquid. "Here you are," he says, handing you the Stabilizing Agent. "Use it wisely."',
+            text: 'You give the alchemist the Pulsating Crystal, the Temporal Dust, and the Prehistoric Sap. He combines them in a flash of light, creating a swirling, iridescent liquid. "Here you are," he says, handing you the Stabilizing Agent. "Use it wisely."',
             options: {
                 'leave': 'past.alchemist_shop'
             },
             onEnter: () => {
-                if (inventory.includes('Pulsating Crystal') && inventory.includes('temporal dust')) {
+                if (inventory.includes('Pulsating Crystal') && inventory.includes('temporal dust') && inventory.includes('Prehistoric Sap')) {
                     inventory = inventory.filter(item => item !== 'Pulsating Crystal');
                     inventory = inventory.filter(item => item !== 'temporal dust');
+                    inventory = inventory.filter(item => item !== 'Prehistoric Sap');
                     if (!inventory.includes('Stabilizing Agent')) {
                         inventory.push('Stabilizing Agent');
                     }
+                    if (!journal.includes('Synthesized the Stabilizing Agent using prehistoric sap.')) {
+                        journal.push('Synthesized the Stabilizing Agent using prehistoric sap.');
+                    }
                 } else {
-                    gameState = 'past.alchemist_synthesis_fail';
+                    navigateToState('past.alchemist_synthesis_fail');
                 }
             }
         },
@@ -1053,19 +1110,27 @@ const gameData = {
             }
         },
         hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
-            options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+            text: 'Hacking Security Node 1: Entry level encryption. Clue: "A prime number between 10 and 15."',
+            puzzle: {
+                answer: '13',
+                successResponse: 'Node 1 bypassed. Accessing Node 2...',
+                nextState: 'future.hacking_security_node_2'
             }
         },
         hacking_security_node_2: {
-            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
-            options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the Fibonacci sequence: 1, 1, 2, 3, 5, ..."',
+            puzzle: {
+                answer: '8',
+                successResponse: 'Node 2 bypassed. Accessing Node 3...',
+                nextState: 'future.hacking_security_node_3'
+            }
+        },
+        hacking_security_node_3: {
+            text: 'Hacking Security Node 3: Kernel level encryption. Clue: "The square of the first perfect number (6)." ',
+            puzzle: {
+                answer: '36',
+                successResponse: 'Node 3 bypassed. Accessing AI Core Firewall...',
+                nextState: 'future.hacking_puzzle'
             }
         },
         hacking_fail_node: {
@@ -1084,12 +1149,11 @@ const gameData = {
             }
         },
         hacking_puzzle: {
-            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the correct three-symbol sequence. The terminal provides a clue: "The first is the largest prime under 10, the second is the square of the first prime, and the third is a triangle number whose digits sum to 3." A keypad shows symbols for numbers 1 through 9.',
-            options: {
-                '345': 'future.hacking_failure',
-                '246': 'future.hacking_failure',
-                '793': 'future.hacking_success_puzzle',
-                '541': 'future.hacking_failure'
+            text: 'You initiate the hack. The AI\'s firewall appears as a series of logic gates. To bypass it, you must enter the correct three-digit code. The terminal provides a clue: "The first is the largest prime under 10, the second is the square of the second prime (3), and the third is a triangle number whose digits sum to 3."',
+            puzzle: {
+                answer: '793',
+                successResponse: 'The firewall collapses. AI Core access granted.',
+                nextState: 'future.hacking_success_puzzle'
             }
         },
         hacking_success_puzzle: {
