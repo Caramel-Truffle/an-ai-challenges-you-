@@ -1,260 +1,350 @@
-const story = document.getElementById('story');
-const userInput = document.getElementById('user-input');
-const submitButton = document.getElementById('submit-button');
-const paradoxScoreDisplay = document.getElementById('paradox-score');
-const suspicionDisplay = document.getElementById('suspicion-level');
-const memoryDisplay = document.getElementById('memory');
-const journalDisplay = document.getElementById('journal-display');
+// Engine Initialization and State Management
+window.state = {
+    gameState: 'core.start',
+    inventory: [],
+    journal: [],
+    memory: [],
+    paradoxScore: 0,
+    suspicion: 0,
+    lastResponse: null,
+    currentDialogue: null,
+    chronicle: [],
+    syncLevel: 0,
+    destination: null,
+    redemptionPath: false
+};
 
-let gameState = 'core.start';
-let inventory = [];
-let paradoxScore = 0;
-let suspicion = 0;
-let memory = [];
-let journal = [];
-let lastResponse = null;
-let currentDialogue = null;
+// Reactive UI Updates using Object.defineProperty
+// This ensures that whenever a state property is modified, the UI updates automatically.
+const reactiveProps = ['inventory', 'journal', 'memory', 'paradoxScore', 'suspicion', 'lastResponse', 'gameState', 'syncLevel'];
 
+reactiveProps.forEach(prop => {
+    let value = window.state[prop];
+    Object.defineProperty(window.state, prop, {
+        get() { return value; },
+        set(newValue) {
+            value = newValue;
+            syncUI(prop);
+        }
+    });
+});
+
+function syncUI(prop) {
+    switch(prop) {
+        case 'inventory': updateInventory(); break;
+        case 'journal': updateJournal(); break;
+        case 'memory': updateMemory(); break;
+        case 'paradoxScore':
+        case 'suspicion': updateStats(); break;
+        case 'gameState':
+        case 'lastResponse':
+        case 'syncLevel': renderStory(); break;
+    }
+}
+
+// UI Rendering Functions
+function updateInventory() {
+    const list = document.getElementById('inventory-list');
+    list.innerHTML = '';
+    const ul = document.createElement('ul');
+    window.state.inventory.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        ul.appendChild(li);
+    });
+    list.appendChild(ul);
+}
+
+function updateJournal() {
+    const list = document.getElementById('journal-list');
+    list.innerHTML = '';
+    const ul = document.createElement('ul');
+    window.state.journal.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        ul.appendChild(li);
+    });
+    list.appendChild(ul);
+}
+
+function updateMemory() {
+    const list = document.getElementById('memory-list');
+    list.innerHTML = '';
+    const ul = document.createElement('ul');
+    window.state.memory.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        ul.appendChild(li);
+    });
+    list.appendChild(ul);
+}
+
+function updateStats() {
+    const paradoxBar = document.getElementById('paradox-bar');
+    const paradoxValue = document.getElementById('paradox-value');
+    const suspicionBar = document.getElementById('suspicion-bar');
+    const suspicionValue = document.getElementById('suspicion-value');
+
+    paradoxBar.style.width = `${window.state.paradoxScore}%`;
+    paradoxValue.textContent = window.state.paradoxScore;
+
+    suspicionBar.style.width = `${window.state.suspicion}%`;
+    suspicionValue.textContent = `${window.state.suspicion}%`;
+
+    const container = document.getElementById('game-container');
+    if (window.state.paradoxScore >= 50) {
+        container.classList.add('paradox-glitch');
+    } else {
+        container.classList.remove('paradox-glitch');
+    }
+}
+
+function addToChronicle(text) {
+    if (!text) return;
+    const log = document.getElementById('chronicle-log');
+    const entry = document.createElement('div');
+    entry.className = 'chronicle-entry';
+    entry.textContent = `> ${text}`;
+    log.prepend(entry);
+    window.state.chronicle.push(text);
+}
+
+function renderStory() {
+    const storyEl = document.getElementById('story');
+    storyEl.innerHTML = '';
+
+    // Show response from last action if any
+    if (window.state.lastResponse) {
+        const respP = document.createElement('p');
+        respP.className = 'dialogue-response';
+        respP.textContent = window.state.lastResponse;
+        storyEl.appendChild(respP);
+    }
+
+    const [period, stateKey] = window.state.gameState.split('.');
+    const currentState = gameData[period][stateKey];
+
+    if (!currentState) {
+        console.error("Invalid state:", window.state.gameState);
+        return;
+    }
+
+    const descriptionP = document.createElement('p');
+    descriptionP.textContent = typeof currentState.text === 'function' ? currentState.text() : currentState.text;
+    storyEl.appendChild(descriptionP);
+
+    // Render Options/Dialogue
+    const optionsContainer = document.createElement('ul');
+    let options = window.state.currentDialogue ? window.state.currentDialogue.options : currentState.options;
+
+    if (window.state.currentDialogue && !options && window.state.currentDialogue.nextState) {
+        options = { "continue": window.state.currentDialogue.nextState };
+    }
+
+    if (options) {
+        for (const [label, target] of Object.entries(options)) {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.href = "#";
+            a.textContent = label;
+            a.addEventListener('click', (e) => {
+                e.preventDefault();
+                processChoice(label);
+            });
+            li.appendChild(a);
+            optionsContainer.appendChild(li);
+        }
+    }
+    storyEl.appendChild(optionsContainer);
+
+    // Auto-scroll to top of story or bottom of response
+    storyEl.scrollTop = 0;
+}
+
+// Navigation Logic
 function navigateToState(statePath) {
-    const [period, state] = statePath.split('.');
-    if (gameData[period] && gameData[period][state]) {
-        gameState = statePath;
-        currentDialogue = null;
-
-        // Apply theme based on period
-        const gameContainer = document.getElementById('game-container');
-        gameContainer.classList.remove('dino-theme', 'past-theme', 'future-theme');
-        if (period === 'dino') gameContainer.classList.add('dino-theme');
-        else if (period === 'past') gameContainer.classList.add('past-theme');
-        else if (period === 'future') gameContainer.classList.add('future-theme');
-
-        const newState = gameData[period][state];
-        if (newState.onEnter) {
-            newState.onEnter();
-        }
-
-        if (newState.dialogue && !newState.options) {
-            currentDialogue = newState.dialogue.start;
-        }
-
-        // Future era specific logic: moving adds a bit of suspicion
-        if (period === 'future' && state !== 'intro' && !state.includes('fail')) {
-            suspicion = Math.min(100, suspicion + 2);
-        }
-
-        updateStory();
-    } else {
-        console.error(`State not found: ${statePath}`);
+    const [period, stateKey] = statePath.split('.');
+    if (!gameData[period] || !gameData[period][stateKey]) {
+        console.error("Navigation target not found:", statePath);
+        return;
     }
-}
 
-function getCurrentState() {
-    const [period, state] = gameState.split('.');
-    if (gameData[period] && gameData[period][state]) {
-        return gameData[period][state];
+    // Inter-era travel redirection logic (Vortex)
+    const currentPeriod = window.state.gameState.split('.')[0];
+    if (period !== 'core' && currentPeriod !== period) {
+        if (window.state.gameState !== 'core.vortex' && window.state.gameState !== 'core.vortex_sync' && window.state.gameState !== 'core.vortex_final') {
+            window.state.destination = statePath;
+            window.state.syncLevel = 0;
+            navigateToState('core.vortex');
+            return;
+        }
     }
-    return null;
-}
 
-function resetGame() {
-    location.reload();
-}
-
-function updateParadoxScore() {
-    paradoxScoreDisplay.textContent = `Paradox Score: ${paradoxScore}`;
-    const gameContainer = document.getElementById('game-container');
-    if (paradoxScore >= 50) {
-        gameContainer.classList.add('paradox-glitch');
-    } else {
-        gameContainer.classList.remove('paradox-glitch');
+    if (window.state.gameState === 'core.vortex_sync' && statePath === window.state.destination) {
+        window.state.destination = null;
     }
-    checkGameOver();
+
+    const oldState = window.state.gameState;
+    window.state.gameState = statePath;
+    window.state.currentDialogue = null;
+
+    // Update theme
+    const container = document.getElementById('game-container');
+    container.classList.remove('dino-theme', 'past-theme', 'future-theme', 'core-theme');
+    container.classList.add(`${period}-theme`);
+
+    const newState = gameData[period][stateKey];
+
+    // Future era specific logic: moving adds a bit of suspicion
+    if (period === 'future' && stateKey !== 'intro' && !stateKey.includes('fail') && !stateKey.includes('ending')) {
+        window.state.suspicion = Math.min(100, window.state.suspicion + 2);
+    }
+
+    // Hook: onEnter
+    if (newState.onEnter) {
+        newState.onEnter();
+    }
+
+    // Paradox/Antagonist periodic events
+    if (period !== 'core' && Math.random() < 0.15) {
+        triggerParadoxEvent();
+    }
+    if (period !== 'core' && Math.random() < 0.1) {
+        moveAntagonist();
+    }
+
+    // Handle reloads for reset states
+    if (statePath === 'core.start' && oldState && oldState !== 'core.start') {
+        location.reload();
+    }
+
+    // Check game status after navigation
+    checkGameStatus();
 }
 
-function updateSuspicion() {
-    suspicionDisplay.textContent = `Suspicion: ${suspicion}%`;
-    checkGameOver();
-}
-
-function checkGameOver() {
-    if (paradoxScore >= 100) {
+function checkGameStatus() {
+    if (window.state.paradoxScore >= 100 && window.state.gameState !== 'core.paradox_ending') {
         navigateToState('core.paradox_ending');
-    } else if (suspicion >= 100) {
-        // Find if we are already in an encounter or ending to avoid loop
-        if (!gameState.includes('antagonist_encounter') && !gameState.includes('ending')) {
+    } else if (window.state.suspicion >= 100) {
+        if (!window.state.gameState.includes('antagonist_encounter') && !window.state.gameState.includes('ending')) {
             navigateToState('future.antagonist_encounter');
         }
     }
 }
 
-function updateJournal() {
-    journalDisplay.innerHTML = '';
-    if (journal.length > 0) {
-        const journalList = document.createElement('ul');
-        journal.forEach(item => {
-            const journalItem = document.createElement('li');
-            journalItem.textContent = item;
-            journalList.appendChild(journalItem);
-        });
-        journalDisplay.appendChild(journalList);
-    }
+function triggerParadoxEvent() {
+    const events = [
+        "A sudden tremor shakes the ground. The air ripples with temporal static.",
+        "You catch a glimpse of yourself from a few minutes ago. The double vanishes instantly.",
+        "The colors of the world around you shift and invert for a brief second.",
+        "A distant sound of glass shattering echoes through the air, though nothing has broken."
+    ];
+    const event = events[Math.floor(Math.random() * events.length)];
+    window.state.lastResponse = (window.state.lastResponse ? window.state.lastResponse + "\n\n" : "") + "PARADOX EVENT: " + event;
+    window.state.paradoxScore = Math.min(100, window.state.paradoxScore + 5);
 }
 
-function updateMemory() {
-    memoryDisplay.innerHTML = '';
-    if (memory.length > 0) {
-        const memoryList = document.createElement('ul');
-        memory.forEach(item => {
-            const memoryItem = document.createElement('li');
-            memoryItem.textContent = item;
-            memoryList.appendChild(memoryItem);
-        });
-        memoryDisplay.appendChild(memoryList);
-    }
+function moveAntagonist() {
+    const messages = [
+        "You feel a cold chill. Someone is watching you from the shadows.",
+        "You notice a hooded figure disappearing around a corner in the distance.",
+        "A faint, blue holographic shimmer suggests a recent temporal jump nearby.",
+        "The sound of heavy, deliberate footsteps echoes behind you, then stops."
+    ];
+    const msg = messages[Math.floor(Math.random() * messages.length)];
+    window.state.lastResponse = (window.state.lastResponse ? window.state.lastResponse + "\n\n" : "") + "THREAT DETECTED: " + msg;
+    window.state.suspicion = Math.min(100, window.state.suspicion + 5);
 }
 
-const commands = {
-    'use temporal dust': () => {
-        if (inventory.includes('temporal dust')) {
-            paradoxScore = Math.max(0, paradoxScore - 30);
-            inventory = inventory.filter(item => item !== 'temporal dust');
-        }
-    },
-    'use stabilizer': () => {
-        if (inventory.includes('temporal stabilizer')) {
-            paradoxScore = 0;
-            inventory = inventory.filter(item => item !== 'temporal stabilizer');
-            inventory.push('stabilizer used');
-        }
-    },
-    'use decoy': () => {
-        if (inventory.includes('Stealth Decoy')) {
-            suspicion = Math.max(0, suspicion - 40);
-            inventory = inventory.filter(item => item !== 'Stealth Decoy');
-            lastResponse = "You deploy the decoy. The security drones are momentarily distracted, and your suspicion level drops.";
-        }
-    },
-    'listen': () => {
-        if (gameState.startsWith('dino.tall_grass') || gameState === 'dino.predator_nearby') {
-            if (gameState === 'dino.predator_nearby') {
-                lastResponse = "You hear heavy breathing and clicking sounds directly ahead. DON'T GO FORWARD.";
-            } else if (gameState === 'dino.tall_grass') {
-                lastResponse = "You hear rustling to the left. It sounds like something big.";
-            } else {
-                lastResponse = "You hear the wind whistling through the grass and a faint metallic clinking to the right.";
-            }
-        } else {
-            lastResponse = "You hear the natural sounds of the era.";
-        }
-    },
-    'use key': () => {
-        if ((gameState === 'core.start' || gameState === 'future.leave' || gameState === 'core.sphere') && inventory.includes('temporal key')) {
-            const hasAllCores = inventory.includes('Temporal Core (Dino)') && inventory.includes('Temporal Core (Past)') && inventory.includes('Temporal Core (Future)');
-            const knowsMotive = journal.includes('The antagonist is the lead scientist. They are trying to save their daughter.') ||
-                               journal.some(j => j.includes('Dr. Aris Thorne') && j.includes('Elara'));
+// Input and Choice Processing
+function processChoice(input) {
+    const cleanInput = input.toLowerCase().trim();
+    if (!cleanInput) return;
 
-            if (hasAllCores && knowsMotive) {
-                navigateToState('core.rift_1');
-            } else if (inventory.includes('stabilizer used') && inventory.includes("Elara's Locket")) {
-                navigateToState('core.master_of_time_ending');
-            } else if (inventory.includes('temporal dust') && paradoxScore <= 50) {
-                navigateToState('core.true_ending');
-            } else {
-                navigateToState('core.end');
-            }
-        }
-    }
-};
+    window.state.lastResponse = null; // Clear previous response
+    addToChronicle(input);
 
-function handleCommand(input) {
-    if (commands[input]) {
-        commands[input]();
-        return true;
-    }
-    return false;
+    // Global Commands
+    if (handleGlobalCommands(cleanInput)) return;
+
+    // Current Context (Dialogue or State Options)
+    if (handleDialogue(cleanInput)) return;
+    if (handleStateOptions(cleanInput)) return;
+
+    // If nothing handled it
+    window.state.lastResponse = "That action has no effect here.";
 }
 
-function handleOption(input) {
-    const currentState = getCurrentState();
-    if (!currentState) return false;
-
-    if (currentState.dialogue && !currentDialogue) {
-        currentDialogue = currentState.dialogue.start;
-        return true;
-    }
-
-    const options = currentState.options;
-    if (options) {
-        // Case-insensitive lookup
-        const optionKey = Object.keys(options).find(key => key.toLowerCase() === input);
-        if (optionKey) {
-            const choice = options[optionKey];
-            if (choice === 'start' || choice === 'core.start') {
-                resetGame();
-            } else {
-                let nextState = choice;
-                if (typeof nextState === 'function') {
-                    nextState = nextState();
-                }
-                navigateToState(nextState);
-            }
-            return true;
-        }
-    }
-    return false;
-}
-
-function handleDialoguePuzzle(input) {
-    const activeDialogue = currentDialogue || (getCurrentState() && getCurrentState().dialogue);
-    if (activeDialogue) {
-        // If we are looking at the start of a dialogue defined in the state
-        const dialogueSource = currentDialogue ? currentDialogue : activeDialogue;
-
-        // Handle options in the current dialogue node
-        let choice = null;
-        if (dialogueSource.options) {
-            const optionKey = Object.keys(dialogueSource.options).find(key => key.toLowerCase() === input);
-            if (optionKey) choice = dialogueSource.options[optionKey];
-        } else {
-            const optionKey = Object.keys(dialogueSource).find(key => key.toLowerCase() === input);
-            if (optionKey) choice = dialogueSource[optionKey];
-        }
-
-        // Auto-continue logic
-        if (!choice && input === 'continue' && dialogueSource.nextState) {
-            choice = dialogueSource.nextState;
-        }
-
-        if (choice) {
-            if (typeof choice === 'string') {
-                // It's a redirect to another dialogue node or state
-                if (choice.includes('.')) {
-                    navigateToState(choice);
-                } else if (getCurrentState().dialogue[choice]) {
-                    currentDialogue = getCurrentState().dialogue[choice];
+function handleGlobalCommands(input) {
+    const commands = {
+        'sync': () => {
+            if (window.state.gameState === 'core.vortex' || window.state.gameState === 'core.vortex_sync') {
+                window.state.syncLevel += 50;
+                if (window.state.syncLevel >= 100) {
+                    window.state.lastResponse = "Temporal synchronization complete. Destination locked.";
+                    navigateToState('core.vortex_sync');
+                } else {
+                    window.state.lastResponse = `Synchronizing... [${window.state.syncLevel}%]`;
+                    navigateToState('core.vortex');
                 }
                 return true;
             }
+            return false;
+        }
+    };
 
-            // It's a complex choice object
-            lastResponse = choice.response || choice.text;
-            if (choice.onChoose) {
-                choice.onChoose();
-            }
-            if (choice.onEnter) {
-                choice.onEnter();
-            }
+    if (commands[input]) {
+        return commands[input]();
+    }
+    return false;
+}
 
-            if (choice.nextState) {
-                if (choice.nextState.includes('.')) {
-                    navigateToState(choice.nextState);
-                } else if (getCurrentState().dialogue[choice.nextState]) {
-                    currentDialogue = getCurrentState().dialogue[choice.nextState];
+function handleDialogue(input) {
+    const [period, stateKey] = window.state.gameState.split('.');
+    const currentState = gameData[period][stateKey];
+
+    // Check for free-text puzzles first
+    if (currentState.puzzle && currentState.puzzle.answer.toLowerCase() === input) {
+        window.state.lastResponse = currentState.puzzle.successResponse;
+        navigateToState(currentState.puzzle.nextState);
+        return true;
+    }
+
+    const dialogueSource = window.state.currentDialogue || (currentState.dialogue ? currentState.dialogue.start : null);
+    if (!dialogueSource) return false;
+
+    let options = dialogueSource.options;
+    if (!options && dialogueSource.nextState) {
+        options = { "continue": dialogueSource.nextState };
+    }
+
+    if (options) {
+        const match = Object.keys(options).find(k => k.toLowerCase() === input);
+        if (match) {
+            const choice = options[match];
+
+            if (typeof choice === 'string') {
+                if (choice.includes('.')) {
+                    navigateToState(choice);
+                } else {
+                    window.state.currentDialogue = currentState.dialogue[choice];
                 }
-            } else if (choice.options) {
-                currentDialogue = choice;
             } else {
-                currentDialogue = null; // End of dialogue
+                // Complex choice object
+                if (choice.response) window.state.lastResponse = choice.response;
+                if (choice.onChoose) choice.onChoose();
+
+                if (choice.nextState) {
+                    if (choice.nextState.includes('.')) {
+                        navigateToState(choice.nextState);
+                    } else {
+                        window.state.currentDialogue = currentState.dialogue[choice.nextState];
+                    }
+                } else if (choice.options) {
+                    window.state.currentDialogue = choice;
+                } else {
+                    window.state.currentDialogue = null;
+                }
             }
             return true;
         }
@@ -262,95 +352,43 @@ function handleDialoguePuzzle(input) {
     return false;
 }
 
+function handleStateOptions(input) {
+    const [period, stateKey] = window.state.gameState.split('.');
+    const options = gameData[period][stateKey].options;
 
-function handleInvalidInput() {
-    const p = document.createElement('p');
-    p.className = 'error-message';
-    p.style.color = '#ff4d4d';
-    p.textContent = 'Invalid command. Try again.';
-    story.appendChild(p);
-}
-
-function processInput() {
-    const input = userInput.value.toLowerCase().trim();
-    if (!input) return;
-
-    const existingError = story.querySelector('.error-message');
-    if (existingError) {
-        existingError.remove();
-    }
-
-    let handled = handleCommand(input);
-    if (!handled) handled = handleDialoguePuzzle(input);
-    if (!handled) handled = handleOption(input);
-
-    if (!handled) {
-        handleInvalidInput();
-    } else {
-        userInput.value = '';
-        updateParadoxScore();
-        updateSuspicion();
-        updateMemory();
-        updateJournal();
-        updateStory();
-    }
-}
-
-function updateStory() {
-    story.innerHTML = '';
-
-    if (lastResponse) {
-        const p = document.createElement('p');
-        p.classList.add('dialogue-response');
-        p.textContent = lastResponse;
-        story.appendChild(p);
-        lastResponse = null;
-    }
-
-    const currentState = getCurrentState();
-    if (currentState) {
-        const p = document.createElement('p');
-        let options;
-
-        if (currentDialogue) {
-            p.textContent = currentDialogue.text;
-            options = currentDialogue.options;
-            if (!options && currentDialogue.nextState) {
-                options = { 'continue': currentDialogue.nextState };
+    if (options) {
+        const match = Object.keys(options).find(k => k.toLowerCase() === input);
+        if (match) {
+            let target = options[match];
+            if (typeof target === 'function') {
+                target = target();
             }
-        } else {
-            p.textContent = currentState.text;
-            options = currentState.options;
-        }
-
-        story.appendChild(p);
-
-        const optionsSource = options || (currentDialogue ? null : currentState.dialogue);
-        if (optionsSource) {
-            const optionsList = document.createElement('ul');
-            for (const option in optionsSource) {
-                const listItem = document.createElement('li');
-                const link = document.createElement('a');
-                link.href = '#';
-                link.textContent = option;
-                link.addEventListener('click', (event) => {
-                    event.preventDefault();
-                    userInput.value = option;
-                    processInput();
-                });
-                listItem.appendChild(link);
-                optionsList.appendChild(listItem);
-            }
-            story.appendChild(optionsList);
+            navigateToState(target);
+            return true;
         }
     }
+    return false;
 }
 
-submitButton.addEventListener('click', processInput);
-userInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-        processInput();
+// Event Listeners
+document.getElementById('submit-button').addEventListener('click', () => {
+    const input = document.getElementById('user-input');
+    processChoice(input.value);
+    input.value = '';
+});
+
+document.getElementById('user-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        processChoice(e.target.value);
+        e.target.value = '';
     }
 });
 
-navigateToState('core.start');
+// Initialization
+window.onload = () => {
+    updateInventory();
+    updateJournal();
+    updateMemory();
+    updateStats();
+    renderStory();
+};

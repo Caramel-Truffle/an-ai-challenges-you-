@@ -1,24 +1,73 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
-    <link rel="stylesheet" type="text/css" href="style.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
+        <!-- Header -->
+        <header>
+            <h1 id="title">The Chronos Sphere</h1>
+        </header>
+
+        <div id="layout-grid">
+            <!-- Sidebar Left: Player Assets -->
+            <aside id="sidebar-left" class="panel">
+                <h2>Assets</h2>
+                <div class="asset-section">
+                    <h3>Inventory</h3>
+                    <div id="inventory-list"></div>
+                </div>
+                <div class="asset-section">
+                    <h3>Journal</h3>
+                    <div id="journal-list"></div>
+                </div>
+                <div class="asset-section">
+                    <h3>Memory</h3>
+                    <div id="memory-list"></div>
+                </div>
+            </aside>
+
+            <!-- Main Column: Story and Input -->
+            <main id="main-story" class="panel">
+                <div id="story">
+                    <p>Initializing temporal link...</p>
+                </div>
+                <div id="input-container">
+                    <div id="command-hint">Type a command or click an option above</div>
+                    <div class="input-wrapper">
+                        <input type="text" id="user-input" autocomplete="off" placeholder="What will you do?">
+                        <button id="submit-button">Execute</button>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Sidebar Right: Game Stats and Log -->
+            <aside id="stats-panel" class="panel">
+                <h2>Status</h2>
+                <div class="stat-item">
+                    <span class="label">Paradox:</span>
+                    <div class="progress-bar"><div id="paradox-bar" class="progress"></div></div>
+                    <span id="paradox-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">Suspicion:</span>
+                    <div class="progress-bar"><div id="suspicion-bar" class="progress"></div></div>
+                    <span id="suspicion-value">0%</span>
+                </div>
+
+                <div id="chronicle-section">
+                    <h3>Chronicle Log</h3>
+                    <div id="chronicle-log"></div>
+                </div>
+            </aside>
         </div>
     </div>
+
+    <!-- Scripts -->
     <script src="gameData.js"></script>
     <script src="script.js"></script>
 </body>
