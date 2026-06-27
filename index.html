@@ -6,18 +6,45 @@
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
-        </div>
+        <header>
+            <h1 id="title">The Chronos Sphere</h1>
+        </header>
+
+        <main id="layout-grid">
+            <aside id="sidebar-left">
+                <h2>Player Assets</h2>
+                <div class="asset-section">
+                    <h3>Inventory</h3>
+                    <div id="inventory-display"></div>
+                </div>
+                <div class="asset-section">
+                    <h3>Journal</h3>
+                    <div id="journal-display"></div>
+                </div>
+            </aside>
+
+            <section id="main-story">
+                <div id="story">
+                    <p>Initializing temporal link...</p>
+                </div>
+                <div id="input-container">
+                    <input type="text" id="user-input" placeholder="Enter your command...">
+                    <button id="submit-button">Submit</button>
+                </div>
+            </section>
+
+            <aside id="sidebar-right">
+                <h2>Game Stats</h2>
+                <div id="stats-panel">
+                    <div id="paradox-score">Paradox Score: 0</div>
+                    <div id="suspicion-level">Suspicion: 0%</div>
+                </div>
+                <h2>Chronicle</h2>
+                <div id="chronicle-log">
+                    <!-- Historical log of events -->
+                </div>
+            </aside>
+        </main>
     </div>
     <script src="gameData.js"></script>
     <script src="script.js"></script>

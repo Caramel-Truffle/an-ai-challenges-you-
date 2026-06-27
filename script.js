@@ -3,20 +3,37 @@ const userInput = document.getElementById('user-input');
 const submitButton = document.getElementById('submit-button');
 const paradoxScoreDisplay = document.getElementById('paradox-score');
 const suspicionDisplay = document.getElementById('suspicion-level');
-const memoryDisplay = document.getElementById('memory');
+const inventoryDisplay = document.getElementById('inventory-display');
 const journalDisplay = document.getElementById('journal-display');
 
 let gameState = 'core.start';
 let inventory = [];
 let paradoxScore = 0;
 let suspicion = 0;
-let memory = [];
 let journal = [];
 let lastResponse = null;
 let currentDialogue = null;
+let syncLevel = 0;
+let redemptionPath = false;
+let destination = null;
 
 function navigateToState(statePath) {
     const [period, state] = statePath.split('.');
+
+    // Vortex Redirection Logic
+    const oldEra = gameState.split('.')[0];
+    const newEra = period;
+    const isEraTravel = oldEra !== newEra && oldEra !== 'core' && newEra !== 'core';
+
+    console.log(`Navigating from ${oldEra} to ${newEra}. Era travel: ${isEraTravel}`);
+
+    if (isEraTravel && gameState !== 'core.vortex' && gameState !== 'core.vortex_sync' && gameState !== 'core.vortex_final') {
+        destination = statePath;
+        syncLevel = 0;
+        navigateToState('core.vortex');
+        return;
+    }
+
     if (gameData[period] && gameData[period][state]) {
         gameState = statePath;
         currentDialogue = null;
@@ -63,11 +80,17 @@ function resetGame() {
 function updateParadoxScore() {
     paradoxScoreDisplay.textContent = `Paradox Score: ${paradoxScore}`;
     const gameContainer = document.getElementById('game-container');
-    if (paradoxScore >= 50) {
-        gameContainer.classList.add('paradox-glitch');
-    } else {
-        gameContainer.classList.remove('paradox-glitch');
+
+    gameContainer.classList.remove('paradox-low', 'paradox-medium', 'paradox-high', 'paradox-glitch');
+
+    if (paradoxScore >= 80) {
+        gameContainer.classList.add('paradox-glitch', 'paradox-high');
+    } else if (paradoxScore >= 50) {
+        gameContainer.classList.add('paradox-medium');
+    } else if (paradoxScore >= 25) {
+        gameContainer.classList.add('paradox-low');
     }
+
     checkGameOver();
 }
 
@@ -77,7 +100,11 @@ function updateSuspicion() {
 }
 
 function checkGameOver() {
-    if (paradoxScore >= 100) {
+    if (gameState.includes('ending') || gameState.includes('final_choice') || gameState.startsWith('core.rift')) {
+        return; // Ignore paradox/suspicion during end sequences
+    }
+
+    if (paradoxScore >= 100 && gameState !== 'core.paradox_ending') {
         navigateToState('core.paradox_ending');
     } else if (suspicion >= 100) {
         // Find if we are already in an encounter or ending to avoid loop
@@ -100,16 +127,16 @@ function updateJournal() {
     }
 }
 
-function updateMemory() {
-    memoryDisplay.innerHTML = '';
-    if (memory.length > 0) {
-        const memoryList = document.createElement('ul');
-        memory.forEach(item => {
-            const memoryItem = document.createElement('li');
-            memoryItem.textContent = item;
-            memoryList.appendChild(memoryItem);
+function updateInventory() {
+    inventoryDisplay.innerHTML = '';
+    if (inventory.length > 0) {
+        const inventoryList = document.createElement('ul');
+        inventory.forEach(item => {
+            const listItem = document.createElement('li');
+            listItem.textContent = item;
+            inventoryList.appendChild(listItem);
         });
-        memoryDisplay.appendChild(memoryList);
+        inventoryDisplay.appendChild(inventoryList);
     }
 }
 
@@ -162,6 +189,20 @@ const commands = {
             } else {
                 navigateToState('core.end');
             }
+        }
+    },
+    'sync': () => {
+        if (gameState === 'core.vortex' || gameState === 'core.vortex_sync') {
+            syncLevel = Math.min(100, syncLevel + 50);
+            if (syncLevel >= 100) {
+                lastResponse = "Chronal synchronization complete. Temporal stability achieved.";
+                navigateToState(destination || 'core.sphere');
+            } else {
+                lastResponse = `Synchronization at ${syncLevel}%. Keep going.`;
+                navigateToState('core.vortex_sync');
+            }
+        } else {
+            lastResponse = "Synchronization is not required here.";
         }
     }
 };
@@ -280,7 +321,25 @@ function processInput() {
         existingError.remove();
     }
 
+    const currentState = getCurrentState();
     let handled = handleCommand(input);
+
+    if (!handled && currentState && currentState.puzzle) {
+        const puzzle = currentState.puzzle;
+        const optionKey = Object.keys(puzzle).find(key => key.toLowerCase() === input);
+        if (optionKey) {
+            const choice = puzzle[optionKey];
+            let nextState = typeof choice === 'string' ? choice : (choice.nextState || choice);
+            if (typeof nextState === 'function') nextState = nextState();
+
+            if (choice.response) lastResponse = choice.response;
+            if (choice.onEnter) choice.onEnter();
+
+            navigateToState(nextState);
+            handled = true;
+        }
+    }
+
     if (!handled) handled = handleDialoguePuzzle(input);
     if (!handled) handled = handleOption(input);
 
@@ -290,13 +349,14 @@ function processInput() {
         userInput.value = '';
         updateParadoxScore();
         updateSuspicion();
-        updateMemory();
+        updateInventory();
         updateJournal();
         updateStory();
     }
 }
 
 function updateStory() {
+    const chronicleLog = document.getElementById('chronicle-log');
     story.innerHTML = '';
 
     if (lastResponse) {
@@ -304,6 +364,15 @@ function updateStory() {
         p.classList.add('dialogue-response');
         p.textContent = lastResponse;
         story.appendChild(p);
+
+        // Log to chronicle
+        if (chronicleLog) {
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.textContent = lastResponse;
+            chronicleLog.prepend(logEntry);
+        }
+
         lastResponse = null;
     }
 
