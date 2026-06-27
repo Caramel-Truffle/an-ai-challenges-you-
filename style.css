@@ -1,128 +1,201 @@
+:root {
+    --bg-color: #0d0d0d;
+    --text-color: #e0e0e0;
+    --accent-color: #00ffff;
+    --danger-color: #ff3333;
+    --warning-color: #ffcc00;
+    --journal-color: #a1ffb3;
+}
+
 body {
-    background-color: #1a1a1a;
-    color: #f2f2f2;
-    font-family: 'Courier New', Courier, monospace;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     margin: 0;
+    overflow: hidden;
 }
 
 #game-container {
-    width: 80%;
-    max-width: 800px;
-    border: 2px solid #00ffff;
-    padding: 20px;
-    text-align: center;
-    box-shadow: 0 0 20px #00ffff;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 10px;
+    box-sizing: border-box;
 }
 
 #title {
-    font-size: 2.5em;
-    margin-bottom: 20px;
-    color: #00ffff;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 2em;
+    text-align: center;
+    margin: 5px 0;
+    color: var(--accent-color);
+    text-shadow: 0 0 10px var(--accent-color);
+}
+
+#layout-grid {
+    display: grid;
+    grid-template-columns: 250px 1fr 250px;
+    gap: 15px;
+    flex-grow: 1;
+    overflow: hidden;
+}
+
+aside, section {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(0, 255, 255, 0.3);
+    padding: 15px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+h2, h3 {
+    font-family: 'Courier New', Courier, monospace;
+    margin-top: 0;
+    border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+    padding-bottom: 5px;
+    font-size: 1.1em;
+    color: var(--accent-color);
+}
+
+/* Scrollbar styling */
+aside::-webkit-scrollbar, section::-webkit-scrollbar {
+    width: 6px;
+}
+aside::-webkit-scrollbar-thumb, section::-webkit-scrollbar-thumb {
+    background: var(--accent-color);
+    border-radius: 3px;
+}
+
+/* Story Area */
+#main-story {
+    background: rgba(0, 0, 0, 0.3);
 }
 
 #story {
-    font-size: 1.2em;
+    flex-grow: 1;
+    font-size: 1.1em;
     line-height: 1.6;
-    margin-bottom: 20px;
 }
 
-#paradox-score {
-    font-size: 1.1em;
+#story ul {
+    list-style: none;
+    padding: 0;
+}
+
+#story li {
+    margin: 10px 0;
+}
+
+#story a {
+    color: var(--accent-color);
+    text-decoration: none;
+    border: 1px solid var(--accent-color);
+    padding: 5px 10px;
+    border-radius: 4px;
+    display: inline-block;
+    transition: all 0.3s;
+}
+
+#story a:hover {
+    background: var(--accent-color);
+    color: #000;
+    box-shadow: 0 0 15px var(--accent-color);
+}
+
+.dialogue-response {
+    color: var(--warning-color);
+    font-style: italic;
+    border-left: 3px solid var(--warning-color);
+    padding-left: 10px;
     margin-bottom: 15px;
-    color: #ff4d4d;
 }
 
-#suspicion-level {
-    font-size: 1.1em;
-    margin-bottom: 15px;
-    color: #ff9900;
-}
-
-#memory {
-    font-size: 1.1em;
-    margin-bottom: 15px;
-    color: #ffff00;
-}
-
-#journal-display {
-    font-size: 1.1em;
-    margin-bottom: 15px;
-    color: #a1ffb3;
-    border: 1px solid #a1ffb3;
-    padding: 10px;
-    min-height: 50px;
-}
-
+/* Input */
 #input-container {
     display: flex;
-    justify-content: center;
+    gap: 10px;
+    margin-top: 15px;
 }
 
 #user-input {
-    width: 70%;
+    flex-grow: 1;
+    background: #1a1a1a;
+    border: 1px solid var(--accent-color);
+    color: #fff;
     padding: 10px;
-    font-size: 1em;
-    border: 1px solid #00ffff;
-    background-color: #333;
-    color: #f2f2f2;
+    border-radius: 4px;
 }
 
 #submit-button {
+    background: transparent;
+    border: 1px solid var(--accent-color);
+    color: var(--accent-color);
     padding: 10px 20px;
-    font-size: 1em;
-    border: 1px solid #00ffff;
-    background-color: #333;
-    color: #f2f2f2;
+    border-radius: 4px;
     cursor: pointer;
+    transition: 0.3s;
 }
 
 #submit-button:hover {
-    background-color: #00ffff;
-    color: #1a1a1a;
+    background: var(--accent-color);
+    color: #000;
 }
+
+/* Assets */
+.asset-section {
+    margin-bottom: 20px;
+}
+
+#memory ul, #journal-display ul {
+    padding-left: 20px;
+    margin: 5px 0;
+}
+
+#journal-display {
+    color: var(--journal-color);
+}
+
+/* Stats */
+#stats-panel div {
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+#paradox-score { color: var(--danger-color); }
+#suspicion-level { color: var(--warning-color); }
+
+/* Chronicle */
+#chronicle-log {
+    font-size: 0.9em;
+    color: #aaa;
+}
+
+.log-entry {
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px dotted #444;
+}
+
+/* Themes */
+.dino-theme { --accent-color: #4dff4d; }
+.past-theme { --accent-color: #ffd700; }
+.future-theme { --accent-color: #00ffff; }
+
+/* Paradox Glitch Levels */
+.paradox-low { animation: slight-shake 5s infinite; }
+.paradox-medium { filter: contrast(1.2) saturate(1.5); animation: slight-shake 2s infinite; }
+.paradox-high { filter: hue-rotate(45deg) contrast(1.5); animation: shake 0.5s infinite; }
 
 .paradox-glitch {
-    filter: hue-rotate(30deg);
-    animation: shake 0.2s infinite, glitch-color 1s infinite;
+    filter: hue-rotate(90deg) invert(10%);
 }
 
-@keyframes glitch-color {
-    0% { filter: hue-rotate(0deg) contrast(100%); }
-    25% { filter: hue-rotate(90deg) contrast(150%); }
-    50% { filter: hue-rotate(180deg) contrast(100%); transform: scale(1.01); }
-    75% { filter: hue-rotate(270deg) contrast(150%); }
-    100% { filter: hue-rotate(360deg) contrast(100%); }
-}
-
-.dino-theme {
-    border-color: #4dff4d !important;
-    box-shadow: 0 0 20px #4dff4d !important;
-}
-
-.dino-theme #title {
-    color: #4dff4d;
-}
-
-.past-theme {
-    border-color: #ffd700 !important;
-    box-shadow: 0 0 20px #ffd700 !important;
-}
-
-.past-theme #title {
-    color: #ffd700;
-}
-
-.future-theme {
-    border-color: #00ffff !important;
-    box-shadow: 0 0 20px #00ffff !important;
-}
-
-.future-theme #title {
-    color: #00ffff;
+@keyframes slight-shake {
+    0%, 100% { transform: translate(0, 0); }
+    10% { transform: translate(1px, 0); }
+    20% { transform: translate(-1px, 1px); }
 }
 
 @keyframes shake {

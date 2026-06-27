@@ -1,24 +1,44 @@
 const gameData = {
     core: {
         start: {
-            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But be warned, another traveler is lost in time. They will try to stop you, twisting the past to their own design. Do not let them." A faint, feminine whisper echoes in your mind as the voice fades: "He lies..."',
+            text: 'You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time. But first, you must prove your mind can withstand the synchronization." A geometric symbol—a perfect circle—is etched into the pedestal. A whisper follows: "The constant of the circle unlocks the path."',
+            puzzle: {
+                '3141': {
+                    response: 'The sphere resonates with your input. The path is open.',
+                    nextState: 'core.sphere'
+                }
+            },
             options: {
-                'touch sphere': 'core.sphere',
                 'look around': 'core.room'
             }
         },
         room: {
             text: 'The room is bare, with no discernible doors or windows. The walls hum with a faint energy. The only object of interest is the Chronos Sphere.',
             options: {
-                'touch sphere': 'core.sphere'
+                'touch sphere': 'core.start'
             }
         },
         sphere: {
-            text: 'As you touch the sphere, your vision blurs. You feel a disorienting pull, and the world around you dissolves into a vortex of light and color. You have activated the Chronos Sphere. Where will you go? (dino/past/future)',
+            text: 'As you touch the sphere, your vision blurs. You have activated the Chronos Sphere. Where will you go? (dino/past/future)',
             options: {
                 'dino': 'dino.intro',
                 'past': 'past.intro',
                 'future': 'future.intro'
+            }
+        },
+        vortex: {
+            text: 'You are suspended in a swirling tunnel of chronal energy. The laws of physics are breaking down. You must "sync" your temporal signature to proceed to your destination.',
+            options: {
+                'sync': 'core.vortex_sync'
+            }
+        },
+        vortex_sync: {
+            text: 'The vortex rages around you. Every second spent here increases your paradox score.',
+            options: {
+                'sync': 'core.vortex_sync'
+            },
+            onEnter: () => {
+                paradoxScore += 5;
             }
         },
         end: {
@@ -52,10 +72,28 @@ const gameData = {
             }
         },
         final_choice: {
-            text: 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. You now understand the antagonist\'s motivations. They are not a monster, but a desperate parent trying to save their child. You have a choice: use the cores to stabilize the timeline and escape, or use them to help the antagonist save their daughter, risking a paradox of unknown proportions.',
+            text: () => {
+                let baseText = 'You stand before the Chronos Sphere, the three Temporal Cores orbiting around it. Dr. Thorne stands before you, his gaze shifting between the sphere and the silver locket you found.';
+                if (inventory.includes("Elara's Locket") && inventory.includes('Stabilizing Agent')) {
+                    baseText += ' The presence of the locket and the stabilizing agent creates a unique resonance. A path of redemption is visible.';
+                }
+                return baseText;
+            },
             options: {
                 'escape': 'core.true_ending',
-                'help the antagonist': 'core.sacrifice_ending'
+                'help the antagonist': 'core.sacrifice_ending',
+                'redeem thorne': () => {
+                    if (inventory.includes("Elara's Locket") && inventory.includes('Stabilizing Agent') && journal.includes('The lead scientist, Dr. Aris Thorne, once sought solace in this monastery before the accident that took his daughter, Elara.')) {
+                        return 'core.master_of_time_ending';
+                    }
+                    return 'core.final_choice_fail';
+                }
+            }
+        },
+        final_choice_fail: {
+            text: 'You try to reach out to Dr. Thorne, but you lack the items or the knowledge to truly bridge the gap. The temporal energies flare violently.',
+            options: {
+                'back': 'core.final_choice'
             }
         },
         sacrifice_ending: {
@@ -65,21 +103,30 @@ const gameData = {
             }
         },
         rift_1: {
-            text: 'As you activate the key, the world doesn\'t dissolve. Instead, it bleeds. You are standing in the prehistoric jungle, but the towering ferns are interspersed with flickering holographic neon billboards advertising bio-implants. A robotic drone from the future hums overhead, scanning a passing Stegosaurus.',
+            text: 'The timeline is unraveling. As you activate the key, the boundaries between eras dissolve. You stand in a jungle where neon holographic advertisements flicker between prehistoric ferns. A robotic drone scans a puzzled Stegosaurus.',
             options: {
                 'move forward': 'core.rift_2'
+            },
+            onEnter: () => {
+                paradoxScore += 5;
             }
         },
         rift_2: {
-            text: 'The scene shifts. You are in the medieval marketplace, but the cobblestones are cracked and overgrown with massive prehistoric moss. A Tyrannosaurus Rex wanders through the stalls, casually knocking over a blacksmith\'s anvil while a confused knight watches from a distance, clutching a futuristic data spike.',
+            text: 'Reality twists further. You are in a medieval market overgrown with bioluminescent future-moss. A T-Rex wanders past a blacksmith who is trying to repair a damaged hover-cycle with a hammer.',
             options: {
                 'move forward': 'core.rift_3'
+            },
+            onEnter: () => {
+                paradoxScore += 5;
             }
         },
         rift_3: {
-            text: 'Finally, you reach the future city. The neon towers are still there, but they are being reclaimed by the jungle. Vines thick as tree trunks wrap around the skyscrapers, and the artificial sky is filled with the smoke of a distant volcano. The Chronos Sphere sits at the center of this chaos, pulsating with a frantic, uneven rhythm.',
+            text: 'The epicenter of the collapse. The future city is being reclaimed by volcanic ash and ancient vines. The Chronos Sphere at the center is screaming—a sound of tearing metal and broken time.',
             options: {
                 'reach the sphere': 'core.final_choice'
+            },
+            onEnter: () => {
+                paradoxScore += 5;
             }
         }
     },
@@ -101,9 +148,9 @@ const gameData = {
         tall_grass: {
             text: 'You enter a field of towering, prehistoric grass. It\'s thick and restricts your vision. You can hear rustling all around you. You need to be careful. Do you move "forward", "left", or "right"? Or perhaps you should "listen" first?',
             options: {
-                'forward': 'dino.tall_grass_move',
-                'left': 'dino.tall_grass_move',
-                'right': 'dino.tall_grass_move',
+                'forward': 'dino.tall_grass_move_1',
+                'left': 'dino.tall_grass_move_1',
+                'right': 'dino.tall_grass_move_1',
                 'leave': 'dino.intro'
             },
             onEnter: () => {
@@ -112,28 +159,35 @@ const gameData = {
                 }
             }
         },
+        tall_grass_move_1: {
+            text: 'You push deeper into the grass. The rustling continues, always just out of sight.',
+            options: {
+                'forward': 'dino.tall_grass_move_2',
+                'left': 'dino.predator_nearby',
+                'right': 'dino.tall_grass_move_2'
+            }
+        },
+        tall_grass_move_2: {
+            text: 'You are disoriented. The grass seems to be closing in.',
+            options: {
+                'forward': 'dino.tall_grass_fail',
+                'left': 'dino.tall_grass_move_1',
+                'right': 'dino.find_locket'
+            }
+        },
+        find_locket: {
+            text: 'You emerge into a small, sunlit patch. There, half-buried in the soil, is a small, tarnished silver locket. It seems entirely out of place here. You open it and see a holographic photo of a young girl.',
+            options: {
+                'take it': 'dino.locket_acquired',
+                'leave': 'dino.intro'
+            }
+        },
         predator_nearby: {
             text: 'The rustling is much louder now. A low growl vibrates through the ground. You are very close to a predator. Which way now?',
             options: {
                 'forward': 'dino.tall_grass_fail',
-                'left': 'dino.tall_grass_move',
-                'right': 'dino.tall_grass_move'
-            }
-        },
-        tall_grass_move: {
-            text: 'You move through the grass. The rustling continues.',
-            options: {
-                'forward': 'dino.tall_grass_move',
-                'left': 'dino.predator_nearby',
-                'right': 'dino.find_toy',
-                'leave': 'dino.intro'
-            }
-        },
-        find_toy: {
-            text: 'You emerge into a small, sunlit patch in the grass. There, half-buried in the soil, is a small, tarnished silver locket. It seems entirely out of place in this prehistoric world. You open it and see a holographic photo of a young girl.',
-            options: {
-                'take locket': 'dino.locket_acquired',
-                'leave': 'dino.intro'
+                'left': 'dino.tall_grass_move_1',
+                'right': 'dino.tall_grass_move_2'
             }
         },
         locket_acquired: {
@@ -196,13 +250,13 @@ const gameData = {
             }
         },
         remember_symbol: {
-            text: 'You commit the strange symbol to memory. It feels important.',
+            text: 'You commit the strange symbol to inventory. It feels important.',
             options: {
                 'leave': 'dino.intro'
             },
             onEnter: () => {
-                if (!memory.includes('symbol')) {
-                    memory.push('symbol');
+                if (!inventory.includes('symbol')) {
+                    inventory.push('symbol');
                 }
                 if (!journal.includes('A strange symbol, a star map with unfamiliar constellations.')) {
                     journal.push('A strange symbol, a star map with unfamiliar constellations.');
@@ -226,7 +280,7 @@ const gameData = {
             }
         },
         ship_console: {
-            text: 'You enter the ship. The console displays a sequence of three alien symbols. A keypad below the screen shows the same symbols. It seems to be a simple pattern-matching puzzle. The symbols are: Zorp, Gleep, Floop. Below the symbols, there is a slot to insert a memory.',
+            text: 'You enter the ship. The console displays a sequence of three alien symbols. A keypad below the screen shows the same symbols. It seems to be a simple pattern-matching puzzle. The symbols are: Zorp, Gleep, Floop. Below the symbols, there is a slot to insert a inventory.',
             options: {
                 'press zorp gleep floop': 'dino.ship_puzzle_with_memory',
                 'leave': 'dino.intro'
@@ -412,7 +466,32 @@ const gameData = {
             }
         },
         monastery: {
-            text: 'You leave the bustling marketplace and follow a winding path up a hill to a secluded monastery. The monks are known for their wisdom and their collection of rare artifacts. An elderly monk greets you at the gate. You notice a heavy, sealed stone door at the back of the courtyard, pulsing with a faint, low frequency.',
+            text: () => {
+                if (inventory.includes('monastery_open')) {
+                    return 'You return to the monastery. The gate stands open, a testament to your previous success.';
+                }
+                return 'You leave the bustling marketplace and follow a winding path up a hill to a secluded monastery. The gate is locked with a heavy iron mechanism. An inscription above it reads: "The Divine Proportion holds the key to the soul\'s entrance."';
+            },
+            onEnter: () => {
+                if (inventory.includes('monastery_open')) {
+                    navigateToState('past.monastery_courtyard');
+                }
+            },
+            puzzle: {
+                '161': {
+                    response: 'The gate creaks open, yielding to the logic of the Golden Ratio.',
+                    onEnter: () => {
+                        inventory.push('monastery_open');
+                    },
+                    nextState: 'past.monastery_courtyard'
+                }
+            },
+            options: {
+                'leave': 'past.intro'
+            }
+        },
+        monastery_courtyard: {
+            text: 'The courtyard is peaceful, filled with the scent of lavender. The monks are known for their wisdom. You notice a heavy, sealed stone door at the back, and a large library to your left.',
             options: {
                 'ask about artifacts': 'past.monastery_artifacts',
                 'visit library': 'past.library',
@@ -523,17 +602,22 @@ const gameData = {
             }
         },
         alchemist_shop: {
-            text: 'You enter the alchemist\'s shop. Strange potions and herbs line the shelves. The alchemist, a wizened old man, greets you. "Welcome, traveler. What can I do for you?"',
+            text: 'You enter the alchemist\'s shop. Strange potions and herbs line the shelves. The alchemist greets you. "Welcome, traveler. Seeking the secrets of the elements? Or perhaps you have the word of power?"',
+            puzzle: {
+                'aurum': {
+                    response: 'The alchemist nods knowingly and leads you to a secret room.',
+                    nextState: () => {
+                        if (inventory.includes('alchemist_password')) {
+                            return 'past.alchemist_secret';
+                        }
+                        return 'past.alchemist_confused';
+                    }
+                }
+            },
             options: {
                 'ask about sphere': 'past.alchemist_sphere',
                 'ask for a challenge': 'past.alchemist_riddle',
                 'ask about synthesis': 'past.alchemist_synthesis',
-                'say "Aurum"': () => {
-                    if (memory.includes('alchemist_password')) {
-                        return 'past.alchemist_secret';
-                    }
-                    return 'past.alchemist_confused';
-                },
                 'leave': 'past.intro'
             }
         },
@@ -659,8 +743,8 @@ const gameData = {
                 'leave': 'past.tavern'
             },
             onEnter: () => {
-                if (!memory.includes('alchemist_password')) {
-                    memory.push('alchemist_password');
+                if (!inventory.includes('alchemist_password')) {
+                    inventory.push('alchemist_password');
                 }
                 if (!journal.includes('The alchemist\'s secret password is "Aurum".')) {
                     journal.push('The alchemist\'s secret password is "Aurum".');
@@ -742,8 +826,8 @@ const gameData = {
                 success: {
                     text: 'You thank the innkeeper for the information. This clue seems important.',
                     onEnter: () => {
-                        if (!memory.includes('innkeeper_clue')) {
-                            memory.push('innkeeper_clue');
+                        if (!inventory.includes('innkeeper_clue')) {
+                            inventory.push('innkeeper_clue');
                         }
                     },
                     nextState: 'past.tavern'
@@ -815,8 +899,8 @@ const gameData = {
                 'i want to save someone i love.': {
                     response: '"Then we are not so different, you and I. I, too, am trying to save someone I love. But our methods... they are not the same. I will not let you stand in my way." The stranger stands up, their eyes glowing with a faint, blue light. "We will meet again, traveler. And then, we will see whose will is stronger." The stranger disappears in a flash of light, leaving you alone in the tavern.',
                     onChoose: () => {
-                        if (!memory.includes('stranger motive')) {
-                            memory.push('stranger motive');
+                        if (!inventory.includes('stranger motive')) {
+                            inventory.push('stranger motive');
                         }
                     },
                     nextState: 'past.tavern'
@@ -824,7 +908,7 @@ const gameData = {
                 'show elara\'s locket': {
                     response: 'The stranger\'s eyes widen as they see the locket. They reach out a trembling hand, then pull back. "Where... where did you find this? This belongs to... to Elara. My Elara." They look at you with a mix of shock and hope. "You... you have found a piece of her. Perhaps... perhaps there is a way to fix this without breaking the world." The stranger stands up, their eyes glowing with a soft, blue light. "Keep it safe, traveler. It may be the key to everything." The stranger disappears in a shimmer of light.',
                     onChoose: () => {
-                        if (!memory.includes('stranger motive')) memory.push('stranger motive');
+                        if (!inventory.includes('stranger motive')) inventory.push('stranger motive');
                         if (!journal.includes('The stranger is Dr. Thorne. He recognized Elara\'s locket.')) {
                             journal.push('The stranger is Dr. Thorne. He recognized Elara\'s locket.');
                         }
@@ -1053,19 +1137,21 @@ const gameData = {
             }
         },
         hacking_security_node_1: {
-            text: 'Hacking Security Node 1: Entry level encryption. Clue: "Prime number between 10 and 15."',
+            text: 'Hacking Security Node 1: AI Firewall Bypass. Clue: "The largest single-digit composite number."',
+            puzzle: {
+                '9': 'future.hacking_security_node_2'
+            },
             options: {
-                '11': 'future.hacking_security_node_2',
-                '12': 'future.hacking_fail_node',
-                '13': 'future.hacking_security_node_2'
+                'leave': 'future.ai_tower'
             }
         },
         hacking_security_node_2: {
-            text: 'Hacking Security Node 2: System level encryption. Clue: "The next number in the sequence: 1, 1, 2, 3, 5, ..."',
+            text: 'Hacking Security Node 2: Core System Access. Clue: "The 10th number in the Fibonacci sequence (starting from 1, 1, 2...).',
+            puzzle: {
+                '55': 'future.hacking_puzzle'
+            },
             options: {
-                '7': 'future.hacking_fail_node',
-                '8': 'future.hacking_puzzle',
-                '9': 'future.hacking_fail_node'
+                'leave': 'future.ai_tower'
             }
         },
         hacking_fail_node: {
@@ -1190,8 +1276,8 @@ const gameData = {
                 'leave': 'future.data_archives'
             },
             onEnter: () => {
-                if (!memory.includes('antagonist motive')) {
-                    memory.push('antagonist motive');
+                if (!inventory.includes('antagonist motive')) {
+                    inventory.push('antagonist motive');
                 }
             }
         }
