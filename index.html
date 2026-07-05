@@ -1,23 +1,54 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
-        </div>
+        <header>
+            <h1 id="title">The Chronos Sphere</h1>
+        </header>
+
+        <main id="game-layout">
+            <!-- Left Sidebar: Assets -->
+            <aside id="sidebar-left">
+                <section class="panel">
+                    <h2>Inventory & Knowledge</h2>
+                    <div id="inventory-display" class="scroll-area"></div>
+                </section>
+                <section class="panel">
+                    <h2>Journal</h2>
+                    <div id="journal-display" class="scroll-area"></div>
+                </section>
+            </aside>
+
+            <!-- Center Column: Story and Input -->
+            <section id="main-story">
+                <div id="story" class="scroll-area">
+                    <p>Initializing temporal link...</p>
+                </div>
+                <div id="input-container">
+                    <input type="text" id="user-input" placeholder="Enter your choice..." autofocus>
+                    <button id="submit-button">Submit</button>
+                </div>
+            </section>
+
+            <!-- Right Sidebar: Stats and Chronicle -->
+            <aside id="stats-panel">
+                <section class="panel">
+                    <h2>Temporal Status</h2>
+                    <div id="paradox-score">Paradox Score: 0</div>
+                    <div id="suspicion-level">Suspicion: 0%</div>
+                </section>
+                <section class="panel">
+                    <h2>Chronicle Log</h2>
+                    <div id="chronicle-log" class="scroll-area"></div>
+                </section>
+            </aside>
+        </main>
     </div>
     <script src="gameData.js"></script>
     <script src="script.js"></script>
