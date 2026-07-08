@@ -1,24 +1,70 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Chronos Sphere</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
 <body>
     <div id="game-container">
-        <h1 id="title">The Chronos Sphere</h1>
-        <div id="story">
-            <p>You find yourself in a sterile, white room. A single pedestal stands in the center, upon which rests a pulsating, crystalline sphere. A voice echoes in your mind: "The Chronos Sphere is your key and your prison. To escape, you must navigate the currents of time."</p>
-        </div>
-        <div id="paradox-score">Paradox Score: 0</div>
-        <div id="suspicion-level">Suspicion: 0%</div>
-        <div id="memory"></div>
-<div id="journal-display"></div>
-        <div id="input-container">
-            <input type="text" id="user-input" placeholder="Enter your command...">
-            <button id="submit-button">Submit</button>
-        </div>
+        <header>
+            <h1 id="title">The Chronos Sphere</h1>
+        </header>
+
+        <main id="interface">
+            <!-- Sidebar Left: Player Assets -->
+            <section id="sidebar-left" class="panel">
+                <h2>Assets</h2>
+                <div class="sub-panel">
+                    <h3>Inventory</h3>
+                    <div id="inventory-display"></div>
+                </div>
+                <div class="sub-panel">
+                    <h3>Journal</h3>
+                    <div id="journal-display"></div>
+                </div>
+            </section>
+
+            <!-- Main Story: Narrative and Interaction -->
+            <section id="main-story" class="panel">
+                <div id="story-viewport">
+                    <div id="story">
+                        <!-- Narrative content injected here -->
+                    </div>
+                </div>
+                <div id="input-container">
+                    <input type="text" id="user-input" placeholder="Type your action..." autofocus autocomplete="off">
+                    <button id="submit-button">Execute</button>
+                </div>
+            </section>
+
+            <!-- Stats Panel: Game State and Logs -->
+            <section id="stats-panel" class="panel">
+                <h2>Temporal Status</h2>
+                <div class="stat-item" title="Timeline stability. Reaching 100% causes a paradox ending.">
+                    <span class="stat-label">Paradox:</span>
+                    <div class="progress-bar-bg">
+                        <div id="paradox-bar" class="progress-bar"></div>
+                    </div>
+                    <span id="paradox-score">0</span>
+                </div>
+                <div class="stat-item" title="Local awareness. Reaching 100% triggers an antagonist encounter.">
+                    <span class="stat-label">Suspicion:</span>
+                    <div class="progress-bar-bg">
+                        <div id="suspicion-bar" class="progress-bar"></div>
+                    </div>
+                    <span id="suspicion-level">0%</span>
+                </div>
+                <div class="sub-panel" id="chronicle-panel">
+                    <h3>Chronicle Log</h3>
+                    <div id="chronicle-log"></div>
+                </div>
+            </section>
+        </main>
     </div>
+
+    <!-- Game Logic Scripts -->
     <script src="gameData.js"></script>
     <script src="script.js"></script>
 </body>
